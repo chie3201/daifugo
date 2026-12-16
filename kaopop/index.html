@@ -43,7 +43,7 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
 .top span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34%}
 .arena{flex:1;display:flex;gap:8px;justify-content:center;align-items:flex-start;min-height:0}
 .bwrap{position:relative}
-.board{position:relative;width:calc(var(--cs)*8);height:calc(var(--cs)*14);background:var(--pan);border-radius:16px;box-shadow:var(--sh),inset 0 0 0 2px var(--line);overflow:hidden;
+.board{position:relative;width:calc(var(--cs)*7);height:calc(var(--cs)*14);background:var(--pan);border-radius:16px;box-shadow:var(--sh),inset 0 0 0 2px var(--line);overflow:hidden;
  background-image:linear-gradient(90deg,#f3e9e3 1px,transparent 1px);background-size:var(--cs) 100%}
 .board .xm{left:calc(var(--cs)*3)!important}
 .board .xm{position:absolute;left:calc(var(--cs)*2);top:0;width:var(--cs);height:var(--cs);display:grid;place-items:center;color:#e8b4b4;font-weight:800;font-size:calc(var(--cs)*.6)}
@@ -145,7 +145,7 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const EM=['','🥹','😍','🥴','🫩'];
-const W=8,H=15,SX=3,DX=[0,1,0,-1],DY=[-1,0,1,0];
+const W=7,H=15,SX=3,DX=[0,1,0,-1],DY=[-1,0,1,0];
 function ls(k,v){try{if(v===undefined){const x=localStorage.getItem(k);return x?JSON.parse(x):null}localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
 function rid(n){const a='abcdefghijkmnpqrstuvwxyz23456789';let s='';for(let i=0;i<n;i++)s+=a[Math.random()*a.length|0];return s}
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1800)}
