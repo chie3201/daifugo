@@ -39,6 +39,12 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
 #play{padding:6px 8px 0;flex-direction:column;gap:6px;overflow:hidden}
 #play.on{display:flex}
 .top{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--brn);font-size:14px}
+#stopBtn{display:flex;align-items:center;gap:4px;min-height:32px;height:32px;padding:0 10px;font-size:13px;border-radius:10px;flex:0 0 auto}
+.hbox{border-radius:12px;background:#fff;box-shadow:inset 0 0 0 2px var(--line);padding:2px}
+.hbox.has{box-shadow:inset 0 0 0 3px var(--acc)}
+.hb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1}
+.hb span{font-size:14px}
+.ctrl button.rt svg{display:block;margin:auto}
 .top .vs{margin:0 auto;background:var(--pan);border-radius:99px;padding:2px 12px;box-shadow:var(--sh);font-size:16px}
 .top span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34%}
 .arena{flex:1;display:flex;gap:10px;justify-content:center;align-items:flex-start;min-height:0}
@@ -101,11 +107,11 @@ canvas.bd{display:block;border-radius:14px;box-shadow:var(--sh),0 0 0 2px var(--
 </section>
 
 <section class="scr" id="play">
- <div class="top"><span id="meN"></span><b class="vs" id="wins">0 - 0</b><span id="opN" style="text-align:right"></span></div>
+ <div class="top"><span id="meN"></span><b class="vs" id="wins">0 - 0</b><span id="opN" style="text-align:right"></span><button id="stopBtn" aria-label="ストップ"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><rect x="1" y="1" width="3" height="8" rx="1" fill="currentColor"/><rect x="6" y="1" width="3" height="8" rx="1" fill="currentColor"/></svg>ストップ</button></div>
  <div class="arena">
   <div class="bwrap"><div class="meter" id="myM"></div><canvas class="bd" id="myC"></canvas><div class="lab" id="myL"></div><div class="cd" id="cdown"></div></div>
   <div class="side">
-   <div class="lbl">ホールド</div><canvas id="holdC"></canvas>
+   <div class="lbl">ホールド</div><div class="hbox" id="hbox"><canvas id="holdC"></canvas></div>
    <div class="lbl">NEXT</div><canvas id="nextC"></canvas>
    <div class="lbl">消した列</div><div class="sc" id="lines">0</div>
    <div class="lbl" id="opL" style="margin-top:4px">あいて</div>
@@ -114,14 +120,15 @@ canvas.bd{display:block;border-radius:14px;box-shadow:var(--sh),0 0 0 2px var(--
  </div>
  <div class="ctrl">
   <button data-k="l" aria-label="左">◀</button>
-  <button class="rt" data-k="rr" aria-label="回転">⟳</button>
+  <button class="rt" data-k="rr" aria-label="回転"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M19.5 3v4.5H15"/></svg></button>
   <button data-k="r" aria-label="右">▶</button>
-  <button class="s2 tx" data-k="h" aria-label="ホールド">ホールド</button>
+  <button class="s2 tx hb" data-k="h" aria-label="ホールド"><canvas id="hbC"></canvas><span>ホールド</span></button>
   <button class="s2 dn" data-k="d" aria-label="下">▼</button>
   <button class="s2 dn" data-k="hd" aria-label="一気に落とす">⤓</button>
  </div>
 </section>
 
+<div class="ov" id="pov"><div class="box"><h2>ストップ中</h2><p id="povS" class="note" style="font-size:15px"></p><button class="pri" id="resumeBtn">再開する</button><button id="quitBtn">やめてもどる</button></div></div>
 <div class="ov" id="ov"><div class="box"><h2 id="ovT"></h2><p id="ovS" class="note" style="font-size:15px"></p><button class="pri" id="againBtn">もう一回</button><button id="backBtn">もどる</button></div></div>
 <div class="toast" id="toast"></div>
 
@@ -164,7 +171,7 @@ class Game{
  doHold(){if(this.phase!=='fall'||!this.canHold)return false;const cur=this.p.t;const h=this.hold;this.hold=cur;this.canHold=false;this.spawn(h||0);return true}
  hardDrop(){if(this.phase!=='fall')return;while(this.fits({...this.p,y:this.p.y+1}))this.p.y++;this.lock()}
  ghost(){if(!this.p)return null;const q={...this.p};while(this.fits({...q,y:q.y+1}))q.y++;return q}
- grav(){return Math.max(70,800-this.time/1000*5)}
+ grav(){return Math.max(150,800-this.time/1000*2)}
  update(dt){if(this.dead||this.phase==='wait')return;this.time+=dt;this.t+=dt;
   if(this.phase==='fall'){const iv=this.soft?Math.min(30,this.grav()):this.grav();
    if(!this.grounded()){this.ld=0;if(this.t>=iv){this.t=0;this.p.y++;this.ver++}}
@@ -240,13 +247,13 @@ function drawBoard(c,s,gs,p,gh,clr){c.clearRect(0,0,c._w,c._h);c.fillStyle='#fff
  if(clr){c.fillStyle='#fffbe0e6';for(const y of clr)if(y>=0)c.fillRect(0,y*s,W*s,s)}}
 function drawPiece(c,t,cx,cy,s){if(!t)return;const cs=ROT[t][0],xs=cs.map(a=>a[0]),ys=cs.map(a=>a[1]);const w=Math.max(...xs)-Math.min(...xs)+1,h=Math.max(...ys)-Math.min(...ys)+1;
  for(const[x,y]of cs)block(c,cx-w*s/2+(x-Math.min(...xs))*s,cy-h*s/2+(y-Math.min(...ys))*s,s,t)}
-let CS=22,MS=7,cMy,cOp,cHold,cNext;
+let CS=22,MS=7,cMy,cOp,cHold,cNext,cHB,paused=false,cdIv=null;
 function resize(){const pb=parseInt(getComputedStyle(document.body).paddingBottom)||0;
  const avH=innerHeight-34-128-24-pb,avW=innerWidth-84-10-16-9;
  CS=Math.max(12,Math.floor(Math.min(avW/W,avH/V)));
  const used=4*14+CS*1.6*2+CS*1.0*3*2.2+30+40;MS=Math.max(4,Math.min(8,Math.floor((avH-used)/V)));
  cMy=setupC($('#myC'),W*CS,V*CS);cOp=setupC($('#opC'),W*MS,V*MS);
- const ps=Math.min(16,Math.floor(CS*.7));cHold=setupC($('#holdC'),80,ps*2.6);cHold._ps=ps;cNext=setupC($('#nextC'),80,ps*7.6);cNext._ps=ps;
+ const ps=Math.min(16,Math.floor(CS*.7));cHold=setupC($('#holdC'),76,ps*2.6);cHB=setupC($('#hbC'),44,16);cHold._ps=ps;cNext=setupC($('#nextC'),80,ps*7.6);cNext._ps=ps;
  drawnVer=-1;opDrawn=null;drawAll()}
 addEventListener('resize',()=>{if($('#play').classList.contains('on'))resize()});
 function fx(el,text){el.innerHTML=text;el.classList.remove('on');void el.offsetWidth;el.classList.add('on')}
@@ -263,9 +270,18 @@ function setupMatch(seed){
  else{opG=null;bot=null;opSnap=null}
  $('#meN').textContent=me.name||'あなた';$('#wins').textContent=wins[0]+' - '+wins[1];
  show('play');
- let n=3;const cd=$('#cdown');cd.textContent=n;cd.classList.add('on');running=false;
- const iv=setInterval(()=>{n--;if(n>0){cd.textContent=n}else{clearInterval(iv);cd.classList.remove('on');G.start();if(opG)opG.start();running=true}},700);
+ paused=false;$('#pov').classList.remove('on');running=false;
+ countdown(()=>{G.start();if(opG)opG.start();running=true});
 }
+function countdown(cb){clearInterval(cdIv);let n=3;const cd=$('#cdown');cd.textContent=n;cd.classList.add('on');
+ cdIv=setInterval(()=>{n--;if(n>0){cd.textContent=n}else{clearInterval(cdIv);cdIv=null;cd.classList.remove('on');cb()}},700)}
+function pauseGame(who,send){if(!running||paused||ended)return;paused=true;if(G)G.soft=false;clearInterval(cdIv);cdIv=null;$('#cdown').classList.remove('on');
+ $('#povS').textContent=who+'がストップしました';$('#pov').classList.add('on');if(send&&mode==='net'&&net)net.send({k:'pause'})}
+function resumeGame(send){if(!paused||ended)return;$('#pov').classList.remove('on');if(send&&mode==='net'&&net)net.send({k:'resume'});countdown(()=>{paused=false})}
+$('#stopBtn').addEventListener('click',()=>pauseGame(me.name||'あなた',true));
+$('#resumeBtn').addEventListener('click',()=>resumeGame(true));
+$('#quitBtn').addEventListener('click',()=>{if(mode==='net'&&net&&running&&!ended){net.send({k:'over'})}leave()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame(me.name||'あなた',true)});
 function lose(){if(ended)return;ended=true;running=false;wins[1]++;if(mode==='net'&&net)net.send({k:'over'});result(false)}
 function win(){if(ended)return;ended=true;running=false;wins[0]++;result(true)}
 function result(w){$('#wins').textContent=wins[0]+' - '+wins[1];if(G)G.soft=false;
@@ -278,14 +294,14 @@ function drawAll(){
  if(G&&G.ver!==drawnVer){drawnVer=G.ver;const s=G.snap(),gh=G.ghost();
   drawBoard(cMy,CS,s.g,s.p,gh?[0,...ROT[gh.t][gh.r].flatMap(([x,y])=>[gh.x+x,gh.y+y-HID])]:null,s.c);
   $('#myM').style.height=Math.min(V,G.pend)*CS+'px';$('#lines').textContent=G.lines;
-  const ps=cHold._ps;cHold.clearRect(0,0,80,cHold._h);drawPiece(cHold,G.hold,40,cHold._h/2,ps);if(!G.canHold){cHold.fillStyle='#f6f0ebaa';cHold.fillRect(0,0,80,cHold._h)}
+  const ps=cHold._ps;cHold.clearRect(0,0,76,cHold._h);drawPiece(cHold,G.hold,38,cHold._h/2,ps);$('#hbox').classList.toggle('has',!!G.hold);cHB.clearRect(0,0,44,16);drawPiece(cHB,G.hold,22,8,7);if(!G.canHold){cHold.fillStyle='#ffffff55';cHold.fillRect(0,0,76,cHold._h)}
   cNext.clearRect(0,0,80,cNext._h);G.q.slice(0,3).forEach((t,i)=>drawPiece(cNext,t,40,ps*1.25+i*ps*2.5,i?ps*.8:ps))}
  else if(!G&&drawnVer!==-2){drawnVer=-2;drawBoard(cMy,CS,'0'.repeat(W*V),null,null,null)}
  const os=mode==='cpu'?(opG?opG.snap():null):opSnap,ok=mode==='cpu'?(opG?opG.ver:0):os;
  if(ok!==opDrawn){opDrawn=ok;if(os){drawBoard(cOp,MS,os.g,os.p,null,os.c);$('#opM').style.height=Math.min(V,os.pend)*MS+'px'}else drawBoard(cOp,MS,'0'.repeat(W*V),null,null,null)}
 }
 function loop(ts){const dt=Math.min(50,ts-(last||ts));last=ts;
- if(running){G.update(dt);if(opG)opG.update(dt);if(bot)bot.update(dt);
+ if(running&&!paused){G.update(dt);if(opG)opG.update(dt);if(bot)bot.update(dt);
   if(mode==='net'&&net&&G.ver!==sentVer&&ts-lastSent>70){sentVer=G.ver;lastSent=ts;net.send({k:'snap',s:G.snap()})}}
  drawAll();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
@@ -323,7 +339,9 @@ function onMsg(d){
  else if(d.k==='snap'&&d.s&&typeof d.s.g==='string'&&d.s.g.length===W*V){const p=Array.isArray(d.s.p)&&d.s.p.length===9?d.s.p.map(Number):null;
   opSnap={g:d.s.g.replace(/[^0-9]/g,'0'),p:p&&p[0]>=1&&p[0]<=7?p:null,c:Array.isArray(d.s.c)?d.s.c.map(Number).slice(0,4):null,pend:Math.max(0,+d.s.pend||0)}}
  else if(d.k==='atk'&&G&&running){G.pend+=Math.max(0,Math.min(40,+d.n||0));G.ver++}
- else if(d.k==='over'&&running){win()}
+ else if(d.k==='over'&&running){$('#pov').classList.remove('on');paused=false;win()}
+ else if(d.k==='pause'){pauseGame(opName||'あいて',false)}
+ else if(d.k==='resume'){resumeGame(false)}
 }
 function onState(s){if(s==='close'){toast('相手との接続が切れました');opName=''}lobbyUI()}
 function lobbyUI(){if(!net)return;
@@ -344,7 +362,7 @@ $('#createBtn').addEventListener('click',()=>{if(!needName())return;enterNet(rid
 $('#joinBtn').addEventListener('click',()=>{if(!needName())return;const c=$('#codeIn').value.trim().toLowerCase().replace(/[^a-z0-9]/g,'');if(c.length<4){toast('部屋コードを確認してね');return}enterNet(c,false)});
 $('#startBtn').addEventListener('click',()=>{if(!net||!net.open())return;const seed=Math.random()*1e9|0;net.send({k:'start',seed});setupMatch(seed)});
 $('#againBtn').addEventListener('click',()=>{if(mode==='cpu')setupMatch(Math.random()*1e9|0);else if(net&&net.host){if(!net.open()){toast('相手がいません');return}const seed=Math.random()*1e9|0;net.send({k:'start',seed});setupMatch(seed)}});
-function leave(){running=false;G=null;opG=null;bot=null;$('#ov').classList.remove('on');if(net){net.close();net=null}mode=null;try{history.replaceState(null,'',location.pathname)}catch(e){}show('home')}
+function leave(){running=false;paused=false;clearInterval(cdIv);$('#cdown').classList.remove('on');$('#pov').classList.remove('on');G=null;opG=null;bot=null;$('#ov').classList.remove('on');if(net){net.close();net=null}mode=null;try{history.replaceState(null,'',location.pathname)}catch(e){}show('home')}
 $('#backBtn').addEventListener('click',leave);$('#leaveBtn').addEventListener('click',leave);
 $('#copyLink').addEventListener('click',()=>{const u=inviteURL();(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('リンクをコピーしました')).catch(()=>window.prompt('このリンクをコピーしてね',u))});
 $('#shareLink').addEventListener('click',()=>{navigator.share({title:'つみっこで対戦しよう！',url:inviteURL()}).catch(()=>{})});
