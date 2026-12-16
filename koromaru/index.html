@@ -46,7 +46,18 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
 .lad2{font-size:15px;letter-spacing:1px;padding-bottom:calc(6px + env(safe-area-inset-bottom));opacity:.85}
 .ov{position:fixed;inset:0;background:#f6f0ebcc;display:none;place-items:center;z-index:30;padding:20px}
 .ov.on{display:grid}
-.ov .box{width:min(360px,100%);text-align:center}
+.ov .box{width:min(360px,100%);text-align:center;max-height:calc(100vh - 40px);overflow:auto}
+.seg{display:flex;gap:6px}.seg button{flex:1;box-shadow:none;background:var(--pan2);min-height:38px}.seg button.on{background:var(--hot);color:#fff}
+.rk{display:grid;gap:8px;text-align:left}
+.rk h3{margin:0;font-size:16px;color:var(--brn);text-align:center}
+.rk ol{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:212px;overflow:auto}
+.rk li{display:flex;align-items:center;gap:8px;background:var(--pan2);border-radius:12px;padding:5px 10px;font-weight:800;color:var(--brn)}
+.rk li.hl{background:#ffe3d4;box-shadow:inset 0 0 0 2px #ffb48f}
+.rk .no{width:26px;height:26px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;background:#fff;font-size:13px}
+.rk li:nth-child(1) .no{background:#ffd76a}.rk li:nth-child(2) .no{background:#e3e3e3}.rk li:nth-child(3) .no{background:#efc6a0}
+.rk .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk .pt{font-variant-numeric:tabular-nums}
+.rk .dt{font-size:11px;color:var(--mut);font-weight:400}
 .ov h2{font-size:36px}
 .big{font-size:44px;font-weight:800;color:var(--hot);line-height:1.1;font-variant-numeric:tabular-nums}
 .toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#b48f82e6;color:#fff;font-weight:800;padding:6px 16px;border-radius:99px;opacity:0;transition:opacity .3s;z-index:40;pointer-events:none;white-space:nowrap}
@@ -62,6 +73,7 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
   <div class="box"><label for="nameIn">あなたの名前</label><input id="nameIn" maxlength="10" placeholder="例：ちえ" autocomplete="nickname"></div>
   <button class="pri" id="playBtn" style="min-height:56px;font-size:20px">あそぶ</button>
   <div class="best" id="bestHome"></div>
+  <button id="rankBtn">🏆 ランキングを見る</button>
   <p class="note">遊び終わったら「挑戦状を送る」で友達にリンクを送れます。友達は同じ順番の動物で、あなたのスコアに挑戦できます。</p>
  </div>
 </section>
@@ -84,10 +96,12 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
  <div class="big" id="ovS">0</div>
  <p class="note" id="ovB" style="font-size:14px"></p>
  <div class="chal" id="ovC" hidden></div>
+ <div class="rk" id="rk1"></div>
  <button class="hot" id="shareBtn">友達に挑戦状を送る</button>
  <button class="pri" id="againBtn">もう一回</button>
  <button id="homeBtn">ホームへ</button>
 </div></div>
+<div class="ov" id="rov"><div class="box"><div class="rk" id="rk2"></div><button id="rkClose">とじる</button></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -112,6 +126,20 @@ let balls=[],fxs=[],score=0,cur=0,nxt=0,r=null,seed=0,aimX=CW/2,cool=0,running=f
 let chal=null; // {name,score,seed}
 function parseChal(){const m=location.hash.match(/^#c=(\d{1,10})\.(\d{1,7})\.(.{1,80})$/);if(!m)return null;let n='';try{n=decodeURIComponent(m[3])}catch(e){n='友達'}return{seed:+m[1],score:+m[2],name:n.slice(0,10)||'友達'}}
 chal=parseChal();
+/* ランキング（この端末に保存） */
+let hist=ls('km-hist')||[];if(!hist.length&&best)hist=[{s:best,t:0}];
+let frs=ls('km-fr')||{};let lastT=0;
+function addFriend(c){if(!c||!c.name)return;const k=c.name;if(!frs[k]||frs[k].s<c.score)frs[k]={s:c.score,t:Date.now()};ls('km-fr',frs)}
+addFriend(chal);
+function addMine(sc){lastT=Date.now();hist.push({s:sc,t:lastT});hist.sort((a,b)=>b.s-a.s);hist=hist.slice(0,10);ls('km-hist',hist)}
+const md=t=>{if(!t)return'';const d=new Date(t);return(d.getMonth()+1)+'/'+d.getDate()};
+function rank(el,tab){el.innerHTML=`<h3>🏆 ランキング</h3><div class="seg"><button data-t="me"${tab==='me'?' class="on"':''}>じぶん</button><button data-t="fr"${tab==='fr'?' class="on"':''}>友達</button></div><ol></ol><p class="note"></p>`;
+ const ol=el.querySelector('ol'),nt=el.querySelector('.note');
+ if(tab==='me'){ol.innerHTML=hist.length?hist.map((h,i)=>`<li class="${h.t&&h.t===lastT?'hl':''}"><span class="no">${i+1}</span><span class="nm">${h.s}点</span><span class="dt">${md(h.t)}</span></li>`).join(''):'<li><span class="nm">まだ記録がありません</span></li>';nt.textContent='この端末で遊んだ記録のトップ10です。'}
+ else{const me0=(me.name||'あなた');const list=Object.entries(frs).filter(([n])=>n!==me.name).map(([n,v])=>({n,s:v.s,me:0}));if(best)list.push({n:me0+'（あなた）',s:best,me:1});list.sort((a,b)=>b.s-a.s);
+  ol.innerHTML=list.length?list.slice(0,30).map((f,i)=>`<li class="${f.me?'hl':''}"><span class="no">${i+1}</span><span class="nm">${esc(f.n)}</span><span class="pt">${f.s}点</span></li>`).join(''):'<li><span class="nm">まだいません</span></li>';
+  nt.textContent='友達から届いた挑戦状・結果のリンクを開くと、その人のスコアがここに入ります。'}
+ el.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>rank(el,b.dataset.t)))}
 function homeUI(){$('#nameIn').value=me.name||'';$('#bestHome').textContent=best?`あなたのベスト：${best}点`:'';
  if(chal){$('#chalHome').hidden=false;$('#chalHome').innerHTML=`${esc(chal.name)}さんから挑戦状！<br><b>${chal.score}点</b> をこえられるかな？`;$('#playBtn').textContent='挑戦する'}
  else{$('#chalHome').hidden=true;$('#playBtn').textContent='あそぶ'}}
@@ -186,7 +214,7 @@ cv.addEventListener('pointercancel',()=>{aiming=false});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||!running)return;if(e.key==='ArrowLeft')aimX=Math.max(0,aimX-12);else if(e.key==='ArrowRight')aimX=Math.min(CW,aimX+12);else if(e.key===' '||e.key==='ArrowDown')drop();else return;e.preventDefault()});
 
 /* ---------- flow ---------- */
-function gameOver(){over=true;running=false;const nb=score>best;if(nb){best=score;ls('km-best',best)}
+function gameOver(){over=true;running=false;const nb=score>best;if(nb){best=score;ls('km-best',best)}addMine(score);rank($('#rk1'),'me');
  setTimeout(()=>{$('#ovS').textContent=score+'点';$('#ovB').textContent=nb?'🎉 自己ベスト更新！':`ベスト ${best}点`;
   if(chal){const w=score>chal.score,dr=score===chal.score;$('#ovT').textContent=w?'かち！🎉':dr?'ひきわけ':'まけ…';
    $('#ovC').hidden=false;$('#ovC').innerHTML=`${esc(chal.name)}さん ${chal.score}点 vs あなた ${score}点`;$('#shareBtn').textContent=`${chal.name}さんに結果を送る`}
@@ -206,7 +234,9 @@ $('#stopBtn').addEventListener('click',pause);
 $('#resumeBtn').addEventListener('click',()=>{paused=false;last=0;$('#pov').classList.remove('on')});
 $('#quitBtn').addEventListener('click',goHome);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
-addEventListener('hashchange',()=>{const c=parseChal();if(c&&!running){chal=c;homeUI()}});
+addEventListener('hashchange',()=>{const c=parseChal();if(c){addFriend(c);if(!running){chal=c;homeUI()}}});
+$('#rankBtn').addEventListener('click',()=>{rank($('#rk2'),'me');$('#rov').classList.add('on')});
+$('#rkClose').addEventListener('click',()=>$('#rov').classList.remove('on'));
 window.__km={get balls(){return balls},get score(){return score},set aim(v){aimX=v},drop,get over(){return over},get clock(){return clock}};
 
 let lastTouch=0;document.addEventListener('touchend',e=>{if(!e.target.closest('#play')||e.target.closest('#stopBtn'))return;const n=Date.now();if(n-lastTouch<350)e.preventDefault();lastTouch=n},{passive:false});
