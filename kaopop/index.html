@@ -43,7 +43,7 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
 .top span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34%}
 .arena{flex:1;display:flex;gap:8px;justify-content:center;align-items:flex-start;min-height:0}
 .bwrap{position:relative}
-.board{position:relative;width:calc(var(--cs)*8);height:calc(var(--cs)*12);background:var(--pan);border-radius:16px;box-shadow:var(--sh),inset 0 0 0 2px var(--line);overflow:hidden;
+.board{position:relative;width:calc(var(--cs)*8);height:calc(var(--cs)*14);background:var(--pan);border-radius:16px;box-shadow:var(--sh),inset 0 0 0 2px var(--line);overflow:hidden;
  background-image:linear-gradient(90deg,#f3e9e3 1px,transparent 1px);background-size:var(--cs) 100%}
 .board .xm{left:calc(var(--cs)*3)!important}
 .board .xm{position:absolute;left:calc(var(--cs)*2);top:0;width:var(--cs);height:var(--cs);display:grid;place-items:center;color:#e8b4b4;font-weight:800;font-size:calc(var(--cs)*.6)}
@@ -71,7 +71,7 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
 .nx .pr.s{--ns:22px}
 .sc{font-weight:800;font-size:15px;color:var(--brn);font-variant-numeric:tabular-nums}
 .mini{--cs:11px;border-radius:10px}
-.ctrl{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:6px 2px calc(10px + env(safe-area-inset-bottom))}
+.ctrl{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:8px;padding:6px 2px calc(10px + env(safe-area-inset-bottom))}
 .ctrl button.dn{grid-column:1/-1;height:46px}
 .ctrl button{height:60px;font-size:28px;border-radius:18px;padding:0;touch-action:none}
 .ctrl button.dn{background:#fff3ec}
@@ -131,7 +131,6 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
  </div>
  <div class="ctrl">
   <button data-k="l" aria-label="左">◀</button>
-  <button class="rt" data-k="rl" aria-label="左回転">⟲</button>
   <button class="rt" data-k="rr" aria-label="右回転">⟳</button>
   <button data-k="r" aria-label="右">▶</button>
   <button class="dn" data-k="d" aria-label="下">▼</button>
@@ -146,7 +145,7 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const EM=['','🥹','😍','🥴','🫩'];
-const W=8,H=13,SX=3,DX=[0,1,0,-1],DY=[-1,0,1,0];
+const W=8,H=15,SX=3,DX=[0,1,0,-1],DY=[-1,0,1,0];
 function ls(k,v){try{if(v===undefined){const x=localStorage.getItem(k);return x?JSON.parse(x):null}localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
 function rid(n){const a='abcdefghijkmnpqrstuvwxyz23456789';let s='';for(let i=0;i<n;i++)s+=a[Math.random()*a.length|0];return s}
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1800)}
@@ -202,7 +201,7 @@ class Game{
   }}
  lock(){for(const[x,y,c]of this.cells())if(y>=0)this.g[y*W+x]=c;this.p=null;gravity(this.g);this.chain=0;this.phase='settle';this.t=0;this.ver++}
  check(){const{pop,groups}=findGroups(this.g);
-  if(pop.length){this.chain++;const s=stepScore(groups,this.chain);this.score+=s;let n=Math.floor((s+this.carry)/120);this.carry=(s+this.carry)%120;
+  if(pop.length){this.chain++;const s=stepScore(groups,this.chain);this.score+=s;let n=Math.floor((s+this.carry)/200);this.carry=(s+this.carry)%200;
    if(this.pend>0){const k=Math.min(this.pend,n);this.pend-=k;n-=k}
    if(n>0)this.onAtk(n);
    this.popSet=pop;this.phase='pop';this.t=0;this.ver++;this.onFx(this.chain);return}
@@ -226,11 +225,11 @@ function shape(g){let v=0;const seen=new Uint8Array(W*H);
  for(let i=W;i<W*H;i++){const c=g[i];if(!c||c===9||seen[i])continue;let n=0;const st=[i];seen[i]=1;
   while(st.length){const j=st.pop();n++;const x=j%W,y=j/W|0;for(const[nx,ny]of NB(x,y)){if(nx<0||nx>=W||ny<1||ny>=H)continue;const k=ny*W+nx;if(!seen[k]&&g[k]===c){seen[k]=1;st.push(k)}}}
   v+=n===2?3:n===3?8:0}
- for(let x=0;x<W;x++){const h=H-colTop(g,x);v-=h*h*.12;if(x===SX&&h>8)v-=(h-8)*40;if(x===SX||x===SX+1)v-=h*.6}
+ for(let x=0;x<W;x++){const h=H-colTop(g,x);v-=h*h*.12;if(x===SX&&h>10)v-=(h-10)*40;if(x===SX||x===SX+1)v-=h*.6}
  return v}
 function potential(g,nc){let best=0;for(let c=1;c<=nc;c++)for(let x=0;x<W;x++){const top=colTop(g,x);if(top<3)continue;const t=g.slice();t[(top-1)*W+x]=c;t[(top-2)*W+x]=c;const r=simulate(t);if(r.chain>best)best=r.chain}return best}
 function think(G,lv){
- const g=G.g,{a,b}=G.p,danger=(H-colTop(g,SX))>=8||G.pend>=(lv===2?12:6),target=[1,3,6][lv];let best=null,bv=-1e12;
+ const g=G.g,{a,b}=G.p,danger=(H-colTop(g,SX))>=10||G.pend>=(lv===2?12:6),target=[1,3,6][lv];let best=null,bv=-1e12;
  for(let r=0;r<4;r++)for(let x=0;x<W;x++){
   if(!reach(g,x,r))continue;const t=place(g,x,r,a,b);if(!t)continue;
   const res=simulate(t);let v;
@@ -262,9 +261,9 @@ function drawBoard(el,gs,p,pp,ghost){
  el.innerHTML=h}
 function pendH(n,big=true){let h='';const r=Math.floor(n/(W*5));n%=W*5;for(let i=0;i<r&&i<4;i++)h+='<i class="r"></i>';for(let i=0;i<Math.floor(n/W);i++)h+='<i class="b"></i>';for(let i=0;i<n%W;i++)h+='<i class="s"></i>';return h}
 function fx(el,chain){if(chain<2)return;el.textContent=chain+'れんさ！';el.classList.remove('on');void el.offsetWidth;el.classList.add('on')}
-function resize(){const avH=innerHeight-34-124-34-20-(parseInt(getComputedStyle(document.body).paddingBottom)||0),avW=innerWidth-96-8-24;
- const cs=Math.max(18,Math.floor(Math.min(avW/W,avH/12)));document.documentElement.style.setProperty('--cs',cs+'px');
- const ms=Math.max(8,Math.min(11,Math.floor((avH-cs*2.2-140)/12)));$('#opB').style.setProperty('--cs',ms+'px')}
+function resize(){const avH=innerHeight-34-120-34-20-(parseInt(getComputedStyle(document.body).paddingBottom)||0),avW=innerWidth-96-8-24;
+ const cs=Math.max(18,Math.floor(Math.min(avW/W,avH/14)));document.documentElement.style.setProperty('--cs',cs+'px');
+ const ms=Math.max(8,Math.min(11,Math.floor((avH-cs*2.2-140)/14)));$('#opB').style.setProperty('--cs',ms+'px')}
 addEventListener('resize',resize);
 
 /* ---------- match ---------- */
