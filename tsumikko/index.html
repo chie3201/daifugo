@@ -154,9 +154,12 @@ function fitsG(g,t,r,x,y){for(const[cx,cy]of ROT[t][r]){const X=x+cx,Y=y+cy;if(X
 
 class Game{
  constructor(o){this.onAtk=o.onAtk||(()=>{});this.onLose=o.onLose||(()=>{});this.onFx=o.onFx||(()=>{});
-  this.g=new Uint8Array(W*H);this.r=rng(o.seed);this.gr=rng(o.seed^0x5bd1e995);this.q=[];this.hold=0;this.canHold=true;this.pend=0;
+  this.g=new Uint8Array(W*H);this.r=rng(o.seed);this.gr=rng(o.seed^0x5bd1e995);this.q=[];this.hold=0;this.canHold=true;this.gq=[];
   this.lines=0;this.combo=0;this.phase='wait';this.t=0;this.p=null;this.ld=0;this.lr=0;this.soft=false;this.time=0;this.dead=false;this.ver=1;this.pid=0;this.clr=null;
   this.fill()}
+ get pend(){return this.gq.reduce((a,e)=>a+e.n,0)}
+ get ready(){return this.gq.reduce((a,e)=>a+(e.w<=0?e.n:0),0)}
+ recv(n){if(n>0){this.gq.push({n,w:2});this.ver++}}
  fill(){while(this.q.length<7){const b=[1,2,3,4,5,6,7];for(let i=6;i>0;i--){const j=this.r()*(i+1)|0;[b[i],b[j]]=[b[j],b[i]]}this.q.push(...b)}}
  start(){this.spawn()}
  spawn(t){if(!t){t=this.q.shift();this.fill()}this.p={t,r:0,x:spawnX(t),y:1};this.pid++;this.phase='fall';this.t=0;this.ld=0;this.lr=0;this.ver++;
@@ -179,22 +182,23 @@ class Game{
   else if(this.phase==='clear'&&this.t>=230)this.finishClear()}
  lock(){const cs=this.cells();for(const[x,y]of cs)if(y>=0)this.g[y*W+x]=this.p.t;this.p=null;this.canHold=true;this.ver++;
   if(cs.every(([,y])=>y<HID)){this.die();return}
+  for(const e of this.gq)e.w--;
   const rows=[];for(let y=0;y<H;y++){let f=true;for(let x=0;x<W;x++)if(!this.g[y*W+x]){f=false;break}if(f)rows.push(y)}
   if(rows.length){this.clr=rows;this.phase='clear';this.t=0;return}
   this.combo=0;this.addGarbage();if(!this.dead)this.spawn()}
  finishClear(){const rows=this.clr,n=rows.length;this.clr=null;
   const ng=new Uint8Array(W*H);let w=H-1;for(let y=H-1;y>=0;y--){if(rows.includes(y))continue;for(let x=0;x<W;x++)ng[w*W+x]=this.g[y*W+x];w--}this.g=ng;
   this.lines+=n;this.combo++;let a=ATK[n]+CMB[Math.min(this.combo-1,10)];const pc=this.g.every(v=>!v);if(pc)a+=6;
-  if(this.pend>0){const k=Math.min(this.pend,a);this.pend-=k;a-=k}
+  while(a>0&&this.gq.length){const e=this.gq[0],k=Math.min(e.n,a);e.n-=k;a-=k;if(!e.n)this.gq.shift()}
   if(a>0)this.onAtk(a);
   this.onFx(n,this.combo,pc);this.ver++;this.spawn()}
- addGarbage(){if(this.pend<=0)return;const k=Math.min(this.pend,8);this.pend-=k;
+ addGarbage(){let k=0;while(k<8&&this.gq.length&&this.gq[0].w<=0){const e=this.gq[0],t=Math.min(e.n,8-k);e.n-=t;k+=t;if(!e.n)this.gq.shift()}if(!k)return;
   for(let i=0;i<k*W;i++)if(this.g[i]){this.die();return}
   const ng=new Uint8Array(W*H);ng.set(this.g.subarray(k*W),0);const hole=this.gr()*W|0;
   for(let y=H-k;y<H;y++)for(let x=0;x<W;x++)ng[y*W+x]=x===hole?0:8;this.g=ng;this.ver++}
  die(){this.dead=true;this.phase='over';this.ver++;this.onLose()}
  snap(){let s='';for(let i=HID*W;i<W*H;i++)s+=this.g[i];
-  return{g:s,p:this.p?[this.p.t,...this.cells().flatMap(([x,y])=>[x,y-HID])]:null,c:this.clr?this.clr.map(y=>y-HID):null,pend:this.pend}}
+  return{g:s,p:this.p?[this.p.t,...this.cells().flatMap(([x,y])=>[x,y-HID])]:null,c:this.clr?this.clr.map(y=>y-HID):null,pend:this.pend,rd:this.ready}}
 }
 
 /* ---------- CPU ---------- */
@@ -256,6 +260,7 @@ function resize(){const pb=parseInt(getComputedStyle(document.body).paddingBotto
  const ps=Math.min(16,Math.floor(CS*.7));cHold=setupC($('#holdC'),76,ps*2.6);cHB=setupC($('#hbC'),44,16);cHold._ps=ps;cNext=setupC($('#nextC'),80,ps*7.6);cNext._ps=ps;
  drawnVer=-1;opDrawn=null;drawAll()}
 addEventListener('resize',()=>{if($('#play').classList.contains('on'))resize()});
+function meter(el,n,rd,s){const h=Math.min(V,n)*s,r=Math.min(V,rd)*s;el.style.height=h+'px';el.style.background=`linear-gradient(to top,#f06a2c ${r}px,#ffc9ad ${r}px)`}
 function fx(el,text){el.innerHTML=text;el.classList.remove('on');void el.offsetWidth;el.classList.add('on')}
 function fxText(n,combo,pc){let a=[];if(pc)a.push('ぜんけし！');if(n>=2)a.push(n+'れつ！'+(n===4?'！':''));if(combo>=2)a.push(`<span style="font-size:.7em">れんぞく${combo}</span>`);return a.join('<br>')}
 (function hero(){const c=setupC($('#heroC'),210,40),S=12;[[1,0,0],[3,5,0],[2,9,0],[4,12,0],[7,16,0]].forEach(([t,x,y])=>{for(const[cx,cy]of ROT[t][0])block(c,(x+cx)*S+3,(y+cy)*S+8,S,t)})})();
@@ -265,8 +270,8 @@ let me=ls('ts-me')||ls('kp-me')||{name:''};const saveMe=()=>ls('ts-me',me);
 let mode=null,G=null,bot=null,opG=null,opSnap=null,net=null,wins=[0,0],running=false,lv=1,last=0,lastSent=0,sentVer=-1,drawnVer=-1,opDrawn=null,ended=false;
 function setupMatch(seed){
  ended=false;$('#ov').classList.remove('on');
- G=new Game({seed,onAtk:n=>{if(mode==='cpu')opG.pend+=n;else net&&net.send({k:'atk',n})},onLose:()=>lose(),onFx:(n,c,pc)=>{const t=fxText(n,c,pc);if(t)fx($('#myL'),t)}});
- if(mode==='cpu'){opG=new Game({seed,onAtk:n=>{G.pend+=n;G.ver++},onLose:()=>win(),onFx:(n,c,pc)=>{const t=fxText(n,c,pc);if(t)fx($('#opLab'),t)}});bot=new Bot(opG,lv)}
+ G=new Game({seed,onAtk:n=>{if(mode==='cpu')opG.recv(n);else net&&net.send({k:'atk',n})},onLose:()=>lose(),onFx:(n,c,pc)=>{const t=fxText(n,c,pc);if(t)fx($('#myL'),t)}});
+ if(mode==='cpu'){opG=new Game({seed,onAtk:n=>{G.recv(n)},onLose:()=>win(),onFx:(n,c,pc)=>{const t=fxText(n,c,pc);if(t)fx($('#opLab'),t)}});bot=new Bot(opG,lv)}
  else{opG=null;bot=null;opSnap=null}
  $('#meN').textContent=me.name||'あなた';$('#wins').textContent=wins[0]+' - '+wins[1];
  show('play');
@@ -293,12 +298,12 @@ function drawAll(){
  if(!cMy)return;
  if(G&&G.ver!==drawnVer){drawnVer=G.ver;const s=G.snap(),gh=G.ghost();
   drawBoard(cMy,CS,s.g,s.p,gh?[0,...ROT[gh.t][gh.r].flatMap(([x,y])=>[gh.x+x,gh.y+y-HID])]:null,s.c);
-  $('#myM').style.height=Math.min(V,G.pend)*CS+'px';$('#lines').textContent=G.lines;
+  meter($('#myM'),G.pend,G.ready,CS);$('#lines').textContent=G.lines;
   const ps=cHold._ps;cHold.clearRect(0,0,76,cHold._h);drawPiece(cHold,G.hold,38,cHold._h/2,ps);$('#hbox').classList.toggle('has',!!G.hold);cHB.clearRect(0,0,44,16);drawPiece(cHB,G.hold,22,8,7);if(!G.canHold){cHold.fillStyle='#ffffff55';cHold.fillRect(0,0,76,cHold._h)}
   cNext.clearRect(0,0,80,cNext._h);G.q.slice(0,3).forEach((t,i)=>drawPiece(cNext,t,40,ps*1.25+i*ps*2.5,i?ps*.8:ps))}
  else if(!G&&drawnVer!==-2){drawnVer=-2;drawBoard(cMy,CS,'0'.repeat(W*V),null,null,null)}
  const os=mode==='cpu'?(opG?opG.snap():null):opSnap,ok=mode==='cpu'?(opG?opG.ver:0):os;
- if(ok!==opDrawn){opDrawn=ok;if(os){drawBoard(cOp,MS,os.g,os.p,null,os.c);$('#opM').style.height=Math.min(V,os.pend)*MS+'px'}else drawBoard(cOp,MS,'0'.repeat(W*V),null,null,null)}
+ if(ok!==opDrawn){opDrawn=ok;if(os){drawBoard(cOp,MS,os.g,os.p,null,os.c);meter($('#opM'),os.pend,os.rd,MS)}else drawBoard(cOp,MS,'0'.repeat(W*V),null,null,null)}
 }
 function loop(ts){const dt=Math.min(50,ts-(last||ts));last=ts;
  if(running&&!paused){G.update(dt);if(opG)opG.update(dt);if(bot)bot.update(dt);
@@ -337,8 +342,8 @@ function onMsg(d){
  if(d.k==='hi'){opName=String(d.name||'あいて').slice(0,10);$('#opN').textContent=opName;$('#opL').textContent=opName;lobbyUI()}
  else if(d.k==='start'&&net&&!net.host&&Number.isFinite(d.seed)){setupMatch(d.seed)}
  else if(d.k==='snap'&&d.s&&typeof d.s.g==='string'&&d.s.g.length===W*V){const p=Array.isArray(d.s.p)&&d.s.p.length===9?d.s.p.map(Number):null;
-  opSnap={g:d.s.g.replace(/[^0-9]/g,'0'),p:p&&p[0]>=1&&p[0]<=7?p:null,c:Array.isArray(d.s.c)?d.s.c.map(Number).slice(0,4):null,pend:Math.max(0,+d.s.pend||0)}}
- else if(d.k==='atk'&&G&&running){G.pend+=Math.max(0,Math.min(40,+d.n||0));G.ver++}
+  opSnap={g:d.s.g.replace(/[^0-9]/g,'0'),p:p&&p[0]>=1&&p[0]<=7?p:null,c:Array.isArray(d.s.c)?d.s.c.map(Number).slice(0,4):null,pend:Math.max(0,+d.s.pend||0),rd:Math.max(0,+d.s.rd||0)}}
+ else if(d.k==='atk'&&G&&running){G.recv(Math.max(0,Math.min(40,+d.n||0)))}
  else if(d.k==='over'&&running){$('#pov').classList.remove('on');paused=false;win()}
  else if(d.k==='pause'){pauseGame(opName||'あいて',false)}
  else if(d.k==='resume'){resumeGame(false)}
