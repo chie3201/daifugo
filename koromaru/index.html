@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ころまる</title>
+<meta name="description" content="同じ動物をくっつけると大きく育つ、ひとりで遊ぶ落としパズル。挑戦状リンクで友達とスコア勝負。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f0eb;--pan:#fff;--pan2:#f8eee8;--ink:#6b4438;--brn:#8a5548;--mut:#a98b80;--line:#eadfd8;--acc:#4fa6a2;--hot:#f06a2c;--sh:0 4px 14px #8a554822}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;touch-action:manipulation}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,input{font:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 16px;background:var(--pan);color:var(--brn);font-weight:800;box-shadow:var(--sh);touch-action:manipulation}
+button.pri{background:var(--acc);color:#fff}
+button.hot{background:var(--hot);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+input{font-size:16px;min-height:44px;border-radius:14px;border:2px solid var(--line);background:var(--pan);color:var(--ink);padding:0 12px;width:100%;-webkit-user-select:text;user-select:text}
+h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
+.scr{display:none;height:100%;overflow:auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.scr.on{display:block}
+.wrap{max-width:520px;margin:0 auto;display:grid;gap:14px}
+.hero{text-align:center;padding-top:2vh}
+.hero h1{font-size:clamp(40px,12vw,60px)}
+.ladder{font-size:24px;letter-spacing:1px;line-height:1.3;margin:8px 0;word-break:break-all}
+.box{background:var(--pan);border-radius:22px;padding:16px;display:grid;gap:12px;box-shadow:var(--sh)}
+.note{color:var(--mut);font-size:13px;margin:0}
+.chal{background:#fff3ec;border:2px solid #ffc9ad;border-radius:18px;padding:12px 14px;font-weight:800;color:var(--brn);text-align:center}
+.chal b{color:var(--hot);font-size:22px}
+.best{text-align:center;font-weight:800;color:var(--brn)}
+/* play */
+#play{padding:8px 8px 0;flex-direction:column;align-items:center;gap:6px;overflow:hidden}
+#play.on{display:flex}
+.top{width:100%;max-width:520px;display:flex;align-items:center;gap:10px}
+.scbox{background:var(--pan);border-radius:16px;padding:2px 14px;box-shadow:var(--sh);text-align:center;line-height:1.15}
+.scbox small{display:block;font-size:11px;color:var(--mut);font-weight:800}
+.scbox b{font-size:24px;color:var(--brn);font-variant-numeric:tabular-nums}
+.nxt{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--mut)}
+.nxt i{font-style:normal;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:24px;box-shadow:inset 0 0 0 2px #0000000f}
+#stopBtn{margin-left:auto;display:flex;align-items:center;gap:4px;min-height:34px;height:34px;padding:0 10px;font-size:13px;border-radius:10px}
+.vsbar{width:100%;max-width:520px;font-size:13px;font-weight:800;color:var(--brn);background:#fff3ec;border-radius:12px;padding:3px 10px;text-align:center}
+.vsbar.win{background:#e3f4f2;color:#2f7d79}
+#cv{display:block;touch-action:none;border-radius:18px}
+.lad2{font-size:15px;letter-spacing:1px;padding-bottom:calc(6px + env(safe-area-inset-bottom));opacity:.85}
+.ov{position:fixed;inset:0;background:#f6f0ebcc;display:none;place-items:center;z-index:30;padding:20px}
+.ov.on{display:grid}
+.ov .box{width:min(360px,100%);text-align:center}
+.ov h2{font-size:36px}
+.big{font-size:44px;font-weight:800;color:var(--hot);line-height:1.1;font-variant-numeric:tabular-nums}
+.toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#b48f82e6;color:#fff;font-weight:800;padding:6px 16px;border-radius:99px;opacity:0;transition:opacity .3s;z-index:40;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<section class="scr on" id="home">
+ <div class="wrap">
+  <div class="hero"><h1>ころまる</h1><div class="ladder" id="lad"></div><p class="note">同じ動物どうしがくっつくと、ひとつ大きな動物に育つよ。線より上まであふれたらおしまい。いちばん大きい🐳をめざそう！</p></div>
+  <div class="chal" id="chalHome" hidden></div>
+  <div class="box"><label for="nameIn">あなたの名前</label><input id="nameIn" maxlength="10" placeholder="例：ちえ" autocomplete="nickname"></div>
+  <button class="pri" id="playBtn" style="min-height:56px;font-size:20px">あそぶ</button>
+  <div class="best" id="bestHome"></div>
+  <p class="note">遊び終わったら「挑戦状を送る」で友達にリンクを送れます。友達は同じ順番の動物で、あなたのスコアに挑戦できます。</p>
+ </div>
+</section>
+
+<section class="scr" id="play">
+ <div class="top">
+  <div class="scbox"><small>スコア</small><b id="sc">0</b></div>
+  <div class="scbox"><small>ベスト</small><b id="bs" style="font-size:16px">0</b></div>
+  <div class="nxt">NEXT<i id="nx"></i></div>
+  <button id="stopBtn" aria-label="ストップ"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><rect x="1" y="1" width="3" height="8" rx="1" fill="currentColor"/><rect x="6" y="1" width="3" height="8" rx="1" fill="currentColor"/></svg>ストップ</button>
+ </div>
+ <div class="vsbar" id="vsbar" hidden></div>
+ <canvas id="cv"></canvas>
+ <div class="lad2" id="lad2"></div>
+</section>
+
+<div class="ov" id="pov"><div class="box"><h2>ストップ中</h2><button class="pri" id="resumeBtn">再開する</button><button id="quitBtn">やめてもどる</button></div></div>
+<div class="ov" id="ov"><div class="box">
+ <h2 id="ovT">おしまい！</h2>
+ <div class="big" id="ovS">0</div>
+ <p class="note" id="ovB" style="font-size:14px"></p>
+ <div class="chal" id="ovC" hidden></div>
+ <button class="hot" id="shareBtn">友達に挑戦状を送る</button>
+ <button class="pri" id="againBtn">もう一回</button>
+ <button id="homeBtn">ホームへ</button>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function ls(k,v){try{if(v===undefined){const x=localStorage.getItem(k);return x?JSON.parse(x):null}localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1800)}
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));if(id==='play')resize()}
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* ---------- data ---------- */
+const LV=[{e:'🐣',r:14,c:'#fff1b8'},{e:'🐥',r:19,c:'#ffe28a'},{e:'🐭',r:25,c:'#e6def3'},{e:'🐹',r:31,c:'#ffd9b8'},{e:'🐰',r:38,c:'#ffd6e4'},{e:'🐱',r:46,c:'#ffe7c2'},{e:'🐶',r:54,c:'#f0d9c2'},{e:'🐨',r:63,c:'#dde5ec'},{e:'🐼',r:72,c:'#eceeee'},{e:'🐻',r:82,c:'#e6c9ae'},{e:'🐳',r:94,c:'#c6e4f4'}];
+const PTS=[0,3,6,10,15,21,28,36,45,55,66];
+const CW=330,CH=470,LINE=84,DROPY=40,GR=1500,TOP=LV.length-1;
+$('#lad').textContent=LV.map(l=>l.e).join('');$('#lad2').textContent=LV.map(l=>l.e).join('›');
+
+/* ---------- state ---------- */
+let me=ls('km-me')||ls('ts-me')||ls('kp-me')||{name:''};
+let best=+ls('km-best')||0;
+let balls=[],fxs=[],score=0,cur=0,nxt=0,r=null,seed=0,aimX=CW/2,cool=0,running=false,paused=false,over=false,clock=0,acc=0,last=0,uid=0,dangerT=0;
+let chal=null; // {name,score,seed}
+function parseChal(){const m=location.hash.match(/^#c=(\d{1,10})\.(\d{1,7})\.(.{1,80})$/);if(!m)return null;let n='';try{n=decodeURIComponent(m[3])}catch(e){n='友達'}return{seed:+m[1],score:+m[2],name:n.slice(0,10)||'友達'}}
+chal=parseChal();
+function homeUI(){$('#nameIn').value=me.name||'';$('#bestHome').textContent=best?`あなたのベスト：${best}点`:'';
+ if(chal){$('#chalHome').hidden=false;$('#chalHome').innerHTML=`${esc(chal.name)}さんから挑戦状！<br><b>${chal.score}点</b> をこえられるかな？`;$('#playBtn').textContent='挑戦する'}
+ else{$('#chalHome').hidden=true;$('#playBtn').textContent='あそぶ'}}
+homeUI();
+
+const pick=()=>Math.floor(r()*5);
+function newGame(){seed=chal?chal.seed:(Math.random()*1e9|0);r=rng(seed);balls=[];fxs=[];score=0;cur=pick();nxt=pick();aimX=CW/2;cool=0;over=false;paused=false;dangerT=0;clock=0;
+ running=true;$('#ov').classList.remove('on');$('#pov').classList.remove('on');$('#bs').textContent=best;show('play');hud()}
+function hud(){$('#sc').textContent=score;const n=$('#nx');n.textContent=LV[nxt].e;n.style.background=LV[nxt].c;
+ if(chal){const v=$('#vsbar');v.hidden=false;const d=chal.score-score;v.classList.toggle('win',d<0);v.textContent=d<0?`${chal.name}さん（${chal.score}点）をぬいた！`:`${chal.name}さんの ${chal.score}点 まで あと${d+1}点`}else $('#vsbar').hidden=true}
+
+/* ---------- physics ---------- */
+function addBall(x,y,lv,vx=0,vy=0){const b={id:++uid,x,y,px:x-vx,py:y-vy,r:LV[lv].r,lv,born:clock,ot:0,m:0,s:lv===cur?1:.3};balls.push(b);return b}
+function drop(){if(cool>0||over||paused||!running)return;const R=LV[cur].r,x=Math.max(R,Math.min(CW-R,aimX));addBall(x,DROPY,cur).s=1;cur=nxt;nxt=pick();cool=.55;hud()}
+function step(h){
+ for(const b of balls){const vx=(b.x-b.px)*.996,vy=(b.y-b.py)*.996;b.px=b.x;b.py=b.y;b.x+=vx;b.y+=vy+GR*h*h}
+ const merges=[];
+ for(let it=0;it<6;it++){
+  for(let i=0;i<balls.length;i++){const a=balls[i];if(a.m)continue;
+   for(let j=i+1;j<balls.length;j++){const b=balls[j];if(b.m)continue;const dx=b.x-a.x,dy=b.y-a.y,rs=a.r+b.r;
+    if(dx>=rs||dx<=-rs||dy>=rs||dy<=-rs)continue;const d2=dx*dx+dy*dy;if(d2>=rs*rs)continue;
+    if(a.lv===b.lv){a.m=b.m=1;merges.push([a,b]);break}
+    const d=Math.sqrt(d2)||.01,ov=rs-d,nx=dx/d,ny=dy/d,ma=a.r*a.r,mb=b.r*b.r,ta=mb/(ma+mb)*.9,tb=ma/(ma+mb)*.9;
+    a.x-=nx*ov*ta;a.y-=ny*ov*ta;b.x+=nx*ov*tb;b.y+=ny*ov*tb}}
+  for(const b of balls){if(b.x<b.r)b.x=b.r;else if(b.x>CW-b.r)b.x=CW-b.r;if(b.y>CH-b.r)b.y=CH-b.r}}
+ for(const b of balls){if(b.y>=CH-b.r-.5)b.px+=(b.x-b.px)*.08;
+  const mv=b.r*.5,vx=b.x-b.px,vy=b.y-b.py,sp=Math.hypot(vx,vy);if(sp>mv){b.px=b.x-vx*mv/sp;b.py=b.y-vy*mv/sp}}
+ if(merges.length){balls=balls.filter(b=>!b.m);
+  for(const[a,b]of merges){const x=(a.x+b.x)/2,y=(a.y+b.y)/2,vx=((a.x-a.px)+(b.x-b.px))/2,vy=((a.y-a.py)+(b.y-b.py))/2;
+   if(a.lv===TOP){score+=100;fxs.push({x,y,r:a.r,t:0,txt:'+100',big:1})}
+   else{const n=addBall(x,y,a.lv+1,vx,vy);n.s=.6;n.born=clock-2;score+=PTS[a.lv+1];fxs.push({x,y,r:n.r,t:0,txt:'+'+PTS[a.lv+1]});if(a.lv+1===TOP)toast('🐳 が生まれた！')}}
+  hud()}}
+function update(dt){if(!running||paused||over)return;clock+=dt;cool=Math.max(0,cool-dt);acc+=dt;let n=0;while(acc>=1/120&&n<8){step(1/120);acc-=1/120;n++}if(n===8)acc=0;
+ for(const b of balls)if(b.s<1)b.s=Math.min(1,b.s+dt*6);
+ for(const f of fxs)f.t+=dt;fxs=fxs.filter(f=>f.t<.7);
+ let any=false,warn=false;for(const b of balls){if(clock-b.born<1.2){b.ot=0;continue}if(b.y-b.r<LINE){b.ot+=dt;any=true;if(b.ot>2.2){gameOver();return}}else b.ot=0;if(b.y-b.r<LINE+40)warn=true}
+ dangerT=warn||any?dangerT+dt:0}
+
+/* ---------- render ---------- */
+const cv=$('#cv');let cx,S=1;
+function resize(){const avH=innerHeight-8-50-(chal?30:0)-30-12-(parseInt(getComputedStyle(document.body).paddingBottom)||0),avW=Math.min(innerWidth-16,500);
+ S=Math.min(avW/CW,avH/CH);const w=CW*S,h=CH*S,d=Math.min(3,devicePixelRatio||1);cv.width=Math.round(w*d);cv.height=Math.round(h*d);cv.style.width=w+'px';cv.style.height=h+'px';cx=cv.getContext('2d');cx.setTransform(d*S,0,0,d*S,0,0)}
+addEventListener('resize',()=>{if($('#play').classList.contains('on'))resize()});
+function ball(x,y,lv,sc=1,a=1){const L=LV[lv],R=L.r*sc;cx.globalAlpha=a;cx.beginPath();cx.arc(x,y,R,0,7);cx.fillStyle=L.c;cx.fill();cx.lineWidth=2;cx.strokeStyle='#00000014';cx.stroke();
+ cx.font=`${R*1.3}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(L.e,x,y+R*.08);cx.globalAlpha=1}
+function render(){if(!cx)return;cx.clearRect(0,0,CW,CH);
+ cx.fillStyle='#fff';rr(0,0,CW,CH,18);cx.fill();
+ cx.fillStyle='#fbf3ee';cx.fillRect(0,0,CW,LINE);
+ const blink=dangerT>0&&Math.floor(clock*6)%2===0;cx.strokeStyle=dangerT>0?(blink?'#f06a2c':'#f7b39a'):'#efc9c0';cx.lineWidth=2.5;cx.setLineDash([8,7]);cx.beginPath();cx.moveTo(0,LINE);cx.lineTo(CW,LINE);cx.stroke();
+ if(running&&!over){const R=LV[cur].r,x=Math.max(R,Math.min(CW-R,aimX));cx.strokeStyle='#e7d6cc';cx.lineWidth=2;cx.setLineDash([3,6]);cx.beginPath();cx.moveTo(x,DROPY+R);cx.lineTo(x,CH);cx.stroke();cx.setLineDash([]);
+  ball(x,DROPY,cur,1,cool>0?.35:1)}
+ cx.setLineDash([]);
+ for(const b of balls)ball(b.x,b.y,b.lv,b.s);
+ for(const f of fxs){const k=f.t/.7;cx.globalAlpha=1-k;cx.strokeStyle='#ffb48f';cx.lineWidth=4;cx.beginPath();cx.arc(f.x,f.y,f.r*(1+k*.6),0,7);cx.stroke();
+  cx.fillStyle='#f06a2c';cx.font=`800 ${f.big?26:18}px "M PLUS Rounded 1c",sans-serif`;cx.textAlign='center';cx.lineWidth=4;cx.strokeStyle='#fff';cx.strokeText(f.txt,f.x,f.y-f.r-6-k*20);cx.fillText(f.txt,f.x,f.y-f.r-6-k*20);cx.globalAlpha=1}}
+function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
+function loop(ts){const dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;update(dt);render();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+/* ---------- input ---------- */
+let aiming=false;
+function toX(e){const b=cv.getBoundingClientRect();return(e.clientX-b.left)/S}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(!running||paused||over)return;aiming=true;try{cv.setPointerCapture(e.pointerId)}catch(x){}aimX=toX(e)});
+cv.addEventListener('pointermove',e=>{if(aiming||e.pointerType==='mouse')aimX=toX(e)});
+cv.addEventListener('pointerup',e=>{if(!aiming)return;aiming=false;aimX=toX(e);drop()});
+cv.addEventListener('pointercancel',()=>{aiming=false});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||!running)return;if(e.key==='ArrowLeft')aimX=Math.max(0,aimX-12);else if(e.key==='ArrowRight')aimX=Math.min(CW,aimX+12);else if(e.key===' '||e.key==='ArrowDown')drop();else return;e.preventDefault()});
+
+/* ---------- flow ---------- */
+function gameOver(){over=true;running=false;const nb=score>best;if(nb){best=score;ls('km-best',best)}
+ setTimeout(()=>{$('#ovS').textContent=score+'点';$('#ovB').textContent=nb?'🎉 自己ベスト更新！':`ベスト ${best}点`;
+  if(chal){const w=score>chal.score,dr=score===chal.score;$('#ovT').textContent=w?'かち！🎉':dr?'ひきわけ':'まけ…';
+   $('#ovC').hidden=false;$('#ovC').innerHTML=`${esc(chal.name)}さん ${chal.score}点 vs あなた ${score}点`;$('#shareBtn').textContent=`${chal.name}さんに結果を送る`}
+  else{$('#ovT').textContent='おしまい！';$('#ovC').hidden=true;$('#shareBtn').textContent='友達に挑戦状を送る'}
+  $('#ov').classList.add('on')},600)}
+function shareURL(){return location.origin+location.pathname+'#c='+seed+'.'+score+'.'+encodeURIComponent(me.name||'友達')}
+$('#shareBtn').addEventListener('click',()=>{const u=shareURL();
+ const t=chal?`ころまる ${chal.name}さん${chal.score}点に${score}点で${score>chal.score?'勝ったよ！':'挑戦したよ！'}同じ順番で遊べるよ`:`ころまるで${score}点とったよ！同じ順番で遊べるから、この記録に挑戦してね`;
+ if(navigator.share)navigator.share({title:'ころまる',text:t,url:u}).catch(()=>{});
+ else(navigator.clipboard?navigator.clipboard.writeText(t+' '+u):Promise.reject()).then(()=>toast('リンクをコピーしました')).catch(()=>window.prompt('このリンクを送ってね',u))});
+$('#againBtn').addEventListener('click',newGame);
+function goHome(){running=false;over=false;paused=false;$('#ov').classList.remove('on');$('#pov').classList.remove('on');homeUI();show('home')}
+$('#homeBtn').addEventListener('click',()=>{chal=null;try{history.replaceState(null,'',location.pathname)}catch(e){}goHome()});
+$('#playBtn').addEventListener('click',()=>{const n=$('#nameIn').value.trim().slice(0,10);if(!n){toast('先に名前を入れてね');$('#nameIn').focus();return}me.name=n;ls('km-me',me);newGame()});
+function pause(){if(!running||over||paused)return;paused=true;aiming=false;$('#pov').classList.add('on')}
+$('#stopBtn').addEventListener('click',pause);
+$('#resumeBtn').addEventListener('click',()=>{paused=false;last=0;$('#pov').classList.remove('on')});
+$('#quitBtn').addEventListener('click',goHome);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+addEventListener('hashchange',()=>{const c=parseChal();if(c&&!running){chal=c;homeUI()}});
+window.__km={get balls(){return balls},get score(){return score},set aim(v){aimX=v},drop,get over(){return over},get clock(){return clock}};
+}
+</script>
+</body>
+</html>
