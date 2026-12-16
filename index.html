@@ -88,9 +88,9 @@ body.rev .field::after{content:"革命中";position:absolute;inset:0;display:gri
 .pile{position:relative;width:100%;display:grid;place-items:end center}
 .pile .ly{grid-area:1/1;display:flex;gap:4px;justify-content:center;flex-wrap:wrap;transition:transform .2s}
 .pile .ly.old{filter:brightness(.93) saturate(.8)}
-.pop{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font:800 clamp(24px,7.5vw,40px)/1 "M PLUS Rounded 1c";color:var(--mag);-webkit-text-stroke:2px #fff;paint-order:stroke;text-shadow:0 4px 0 #fff,0 6px 18px #8a554855;white-space:nowrap;pointer-events:none;opacity:0;z-index:12}
+.pop{position:relative;height:0;width:100%;text-align:center;transform-origin:50% 0;font:800 clamp(22px,6.5vw,34px)/1.1 "M PLUS Rounded 1c";color:var(--mag);-webkit-text-stroke:2px #fff;paint-order:stroke;text-shadow:0 4px 0 #fff,0 6px 18px #8a554855;white-space:nowrap;pointer-events:none;opacity:0;z-index:12}
 .pop.on{animation:pop2 1.5s ease-out forwards}
-@keyframes pop2{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2)}15%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
+@keyframes pop2{0%{opacity:0;transform:scale(1.8)}15%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:scale(1)}}
 .field .by{color:var(--mut);font-size:13px;font-weight:700}
 .toast{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#b48f82d9;color:#fff;font-weight:800;padding:6px 14px;border-radius:99px;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .3s;pointer-events:none;z-index:13}
 .toast.on{opacity:1}
@@ -114,8 +114,9 @@ body.rev .prompt{color:#5a2a4a}
 .cd.jk .m{font-size:22px;color:#e19c38}
 .cd.L{width:56px;height:80px}.cd.L .t{font-size:18px}.cd.L .m{font-size:30px}
 button.cd{padding:0;min-height:0}
-.cd.off{filter:brightness(.78) saturate(.4);opacity:.55;box-shadow:none}
-button.cd:disabled{cursor:default}
+.cd.off,.cd.off.jk{background:#d6d1ce;color:#8f8782;border-color:#c4bdb9;box-shadow:none}
+.cd.off .m,.cd.off .t{color:#8f8782}
+button.cd:disabled{cursor:default;opacity:1}
 .res{display:grid;gap:6px;width:min(100%,420px);padding:0 10px}
 .res div{display:flex;justify-content:space-between;background:var(--pan2);border-radius:12px;padding:6px 12px;font-weight:800;color:var(--brn)}
 #chat{display:none;flex-direction:column;position:fixed;top:60px;right:8px;width:min(340px,calc(100% - 16px));max-height:60dvh;border-radius:22px;z-index:30;background:var(--pan);box-shadow:0 10px 30px #8a554844}
@@ -183,7 +184,7 @@ button.cd:disabled{cursor:default}
   <section id="game">
    <div class="opps" id="opps"></div>
    <div class="stat" id="stat"></div>
-   <div class="field" id="field"><div class="toast" id="toast"></div><div class="pop" id="pop"></div><div class="cds" id="fcards"></div><div class="by" id="fby"></div></div>
+   <div class="field" id="field"><div class="toast" id="toast"></div><div class="cds" id="fcards"></div><div class="by" id="fby"></div><div class="pop" id="pop"></div></div>
    <div class="prompt" id="prompt"></div>
    <div id="extra"></div>
    <div class="hand" id="hand"></div>
