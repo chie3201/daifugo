@@ -156,6 +156,20 @@ button.cd:disabled{cursor:default;opacity:1}
 .fly .cd{box-shadow:0 8px 20px #8a554866}
 .cd.bk{background:repeating-linear-gradient(45deg,#c46aa8 0 6px,#d585bb 6px 12px);border:3px solid #fff}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.hlp{position:fixed;inset:0;z-index:90;background:#f6f0ebf7;display:none;overflow:auto;padding:0 16px calc(24px + env(safe-area-inset-bottom));-webkit-user-select:text;user-select:text;touch-action:pan-y}
+.hlp.on{display:block}
+.hlp .in{max-width:520px;margin:0 auto;display:grid;gap:12px}
+.hlp .hd{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:#f6f0eb;padding:12px 0 8px;z-index:1}
+.hlp .hd h2{flex:1;font-size:22px;margin:0;color:#8a5548}
+.hlp .hc{background:#fff;border-radius:18px;padding:12px 16px;box-shadow:0 4px 14px #8a554822;color:#6b4438}
+.hlp h3{margin:0 0 6px;font-size:16px;color:#8a5548}
+.hlp p,.hlp li,.hlp dd{margin:0;font-size:14px;line-height:1.7}
+.hlp ul{margin:0;padding-left:1.2em}
+.hlp dl{margin:0}
+.hlp dt{font-weight:800;color:#c46aa8;margin-top:8px}
+.hlp dt small{color:#a98b80;font-weight:400}
+.hlp dd{margin-left:.2em}
+#helpBtn{width:100%}
 </style>
 </head>
 <body>
@@ -178,6 +192,7 @@ button.cd:disabled{cursor:default;opacity:1}
      <div class="row"><input id="codeIn" maxlength="8" placeholder="部屋コード" autocapitalize="off"><button id="joinBtn">入る</button></div>
      <p class="note" id="homeNote">友達から届いたリンクを開くと、その部屋に直接入れます。2〜6人で遊べます。</p>
     </div>
+<button id="helpBtn">📖 あそびかた・ルール説明</button>
    </div>
   </section>
   <section class="scr" id="lobby"></section>
@@ -801,5 +816,7 @@ window.addEventListener('hashchange',()=>{const m=location.hash.match(/^#r-([a-z
 Promise.resolve(window.Peer?makeNet():null).then(r=>{ROOM=r;roomDone=true;if(code&&!R)enterRoom(code)}).catch(()=>{roomDone=true;if(code)enterRoom(code)});
 }
 </script>
+<div class="hlp" id="hlp" role="dialog" aria-label="大富豪のあそびかた"><div class="in"><div class="hd"><h2>大富豪のあそびかた</h2><button id="helpX">とじる</button></div><div class="hc"><h3>きほん</h3><ul><li>2〜6人で遊びます。手札を早く出し切った人から順位が決まります。</li><li>カードの強さ：3＜4＜5＜…＜K＜A＜2＜ジョーカー（ジョーカーは1枚）</li><li>場に出ているカードと<b>同じ枚数</b>で、<b>もっと強い</b>カードを出します。</li><li>出せない・出したくないときは「パス」。全員がパスすると場が流れて、最後に出した人から好きなカードを出せます。</li><li>最初のラウンドは♦3を持っている人から、2ラウンド目からは大貧民からスタートします。</li><li>持ち時間は1人1分です。</li></ul></div><div class="hc"><h3>順位とカード交換</h3><ul><li>1位＝大富豪、2位＝富豪、最下位＝大貧民、下から2番目＝貧民（人数によって平民も）。</li><li>2ラウンド目のはじめにカード交換があります。</li><li>大貧民は大富豪にいちばん強いカードを2枚、富豪⇄貧民は1枚渡します。</li><li>大富豪・富豪は、お返しに渡すカードを自分で選びます。</li></ul></div><div class="hc"><h3>ローカルルール <small style="font-weight:400;color:#a98b80">（部屋を作った人が開始前にON/OFFできます）</small></h3><dl><dt>革命</dt><dd>同じ数字を4枚以上出すと、強さが逆さまになります（3がいちばん強く、2がいちばん弱い）。もう一度革命が起きると元に戻ります。</dd><dt>階段</dt><dd>同じマークで数字が3枚以上つながったカード（例：♥4・5・6）をまとめて出せます。</dd><dt>しばり</dt><dd>前の人と同じマークが続けて出ると、場が流れるまでそのマークしか出せなくなります。</dd><dt>スペ3返し</dt><dd>ジョーカーが1枚で出されたとき、♠3を出すとジョーカーに勝てます。場が流れます。</dd><dt>8切り</dt><dd>8を出すと、その場ですぐ流れます。出した人からまた始めます。</dd><dt>11バック</dt><dd>Jを出すと、場が流れるまで強さが逆さまになります。</dd><dt>7渡し</dt><dd>7を出すと、出した枚数だけ好きなカードを次の人に渡せます。</dd><dt>10捨て</dt><dd>10を出すと、出した枚数だけ好きなカードを捨てられます。</dd><dt>禁止あがり</dt><dd>ジョーカー・2（革命中は3）・8・スペ3返しのカードで最後に上がると反則負けで最下位になります。</dd><dt>5スキップ</dt><dd>5を出すと、出した枚数の人数ぶん次の人を飛ばします。</dd><dt>9リバース</dt><dd>9を出すと、順番が逆回りになります。</dd><dt>12ボンバー</dt><dd>Qを出すと、出した枚数ぶん数字を選びます。その数字のカードは全員の手札から捨てられます。</dd><dt>都落ち</dt><dd>前のラウンドの大富豪が1位になれなかったら、その時点で大貧民に落ちます。</dd></dl></div><div class="hc"><h3>遊び方・操作</h3><ul><li><b>友達と</b>：「部屋を作る」→招待リンクを送る→みんなそろったら開始。部屋を作った人は画面を開いたままにしてください。</li><li><b>ひとりで</b>：「1人で遊ぶ」でCPU3人と対戦できます。</li><li>カードをタップして選び、「出す」を押します。出せないカードは灰色になります。</li><li>画面下でチャットができます。右上の「ログ」で過去のチャットが見られます。</li></ul></div><button onclick="document.getElementById('hlp').classList.remove('on')">とじる</button></div></div>
+<script>{const h=document.getElementById('hlp');document.getElementById('helpBtn').addEventListener('click',()=>{h.classList.add('on');h.scrollTop=0});document.getElementById('helpX').addEventListener('click',()=>h.classList.remove('on'))}</script>
 </body>
 </html>

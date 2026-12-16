@@ -75,6 +75,20 @@ canvas.bd{display:block;border-radius:14px;box-shadow:var(--sh),0 0 0 2px var(--
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
 #play,#play *{touch-action:none}
+.hlp{position:fixed;inset:0;z-index:90;background:#f6f0ebf7;display:none;overflow:auto;padding:0 16px calc(24px + env(safe-area-inset-bottom));-webkit-user-select:text;user-select:text;touch-action:pan-y}
+.hlp.on{display:block}
+.hlp .in{max-width:520px;margin:0 auto;display:grid;gap:12px}
+.hlp .hd{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:#f6f0eb;padding:12px 0 8px;z-index:1}
+.hlp .hd h2{flex:1;font-size:22px;margin:0;color:#8a5548}
+.hlp .hc{background:#fff;border-radius:18px;padding:12px 16px;box-shadow:0 4px 14px #8a554822;color:#6b4438}
+.hlp h3{margin:0 0 6px;font-size:16px;color:#8a5548}
+.hlp p,.hlp li,.hlp dd{margin:0;font-size:14px;line-height:1.7}
+.hlp ul{margin:0;padding-left:1.2em}
+.hlp dl{margin:0}
+.hlp dt{font-weight:800;color:#c46aa8;margin-top:8px}
+.hlp dt small{color:#a98b80;font-weight:400}
+.hlp dd{margin-left:.2em}
+#helpBtn{width:100%}
 </style>
 </head>
 <body>
@@ -93,6 +107,7 @@ canvas.bd{display:block;border-radius:14px;box-shadow:var(--sh),0 0 0 2px var(--
    <div class="row"><input id="codeIn" maxlength="8" placeholder="部屋コード" autocapitalize="off"><button id="joinBtn" style="flex:0 0 auto">入る</button></div>
    <p class="note" id="homeNote">友達から届いたリンクを開くと、その部屋に入れます。</p>
   </div>
+<button id="helpBtn">📖 あそびかた</button>
  </div>
 </section>
 
@@ -381,5 +396,7 @@ document.addEventListener('dblclick',e=>{if(e.target.closest('#play'))e.preventD
 document.addEventListener('gesturestart',e=>e.preventDefault());
 }
 </script>
+<div class="hlp" id="hlp" role="dialog" aria-label="つみっこのあそびかた"><div class="in"><div class="hd"><h2>つみっこのあそびかた</h2><button id="helpX">とじる</button></div><div class="hc"><h3>きほん</h3><ul><li>上からブロックが落ちてきます。</li><li>横一列をすきまなくうめると、その列が消えます。</li><li>時間がたつと、少しずつ落ちるのが速くなります。</li><li>ブロックが上まで積もったら負けです。</li></ul></div><div class="hc"><h3>攻撃</h3><ul><li>まとめて消すと、相手の下からブロックがせり上がります。</li><li>2列で1段、3列で2段、4列で4段。</li><li>続けて消すと（れんぞく）おまけが増えます。</li><li>全部消す（ぜんけし）と、さらに大きな攻撃になります。</li></ul></div><div class="hc"><h3>攻撃を受けたら</h3><ul><li>攻撃がきても、<b>ブロックを2こ置くまで</b>はせり上がりません。</li><li>その間に列を消すと、消した分だけ打ち消せます。</li><li>盤面の左のゲージ：うすいオレンジはまだ待ってくれている分、濃いオレンジは次に消さずに置くとせり上がる分です。</li></ul></div><div class="hc"><h3>ボタン</h3><ul><li>◀ ▶：左右に動かす</li><li>⟳：回す</li><li>ホールド：今のブロックを取っておく（1こ置くまでに1回だけ）</li><li>▼：押している間、速く落ちる</li><li>⤓：一気に下まで落とす</li><li>右上の「ストップ」：自分も相手も一時停止</li></ul></div><div class="hc"><h3>対戦のしかた</h3><ul><li><b>CPUと</b>：強さを選んで開始。</li><li><b>友達と</b>（2人）：「部屋を作る」→招待リンクを送る→そろったら部屋を作った人が「対戦スタート」。</li></ul></div><button onclick="document.getElementById('hlp').classList.remove('on')">とじる</button></div></div>
+<script>{const h=document.getElementById('hlp');document.getElementById('helpBtn').addEventListener('click',()=>{h.classList.add('on');h.scrollTop=0});document.getElementById('helpX').addEventListener('click',()=>h.classList.remove('on'))}</script>
 </body>
 </html>

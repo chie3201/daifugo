@@ -63,6 +63,20 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
 .toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#b48f82e6;color:#fff;font-weight:800;padding:6px 16px;border-radius:99px;opacity:0;transition:opacity .3s;z-index:40;pointer-events:none;white-space:nowrap}
 .toast.on{opacity:1}
 #play,#play *{touch-action:none}
+.hlp{position:fixed;inset:0;z-index:90;background:#f6f0ebf7;display:none;overflow:auto;padding:0 16px calc(24px + env(safe-area-inset-bottom));-webkit-user-select:text;user-select:text;touch-action:pan-y}
+.hlp.on{display:block}
+.hlp .in{max-width:520px;margin:0 auto;display:grid;gap:12px}
+.hlp .hd{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:#f6f0eb;padding:12px 0 8px;z-index:1}
+.hlp .hd h2{flex:1;font-size:22px;margin:0;color:#8a5548}
+.hlp .hc{background:#fff;border-radius:18px;padding:12px 16px;box-shadow:0 4px 14px #8a554822;color:#6b4438}
+.hlp h3{margin:0 0 6px;font-size:16px;color:#8a5548}
+.hlp p,.hlp li,.hlp dd{margin:0;font-size:14px;line-height:1.7}
+.hlp ul{margin:0;padding-left:1.2em}
+.hlp dl{margin:0}
+.hlp dt{font-weight:800;color:#c46aa8;margin-top:8px}
+.hlp dt small{color:#a98b80;font-weight:400}
+.hlp dd{margin-left:.2em}
+#helpBtn{width:100%}
 </style>
 </head>
 <body>
@@ -74,6 +88,7 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
   <button class="pri" id="playBtn" style="min-height:56px;font-size:20px">あそぶ</button>
   <div class="best" id="bestHome"></div>
   <button id="rankBtn">🏆 ランキングを見る</button>
+<button id="helpBtn">📖 あそびかた</button>
   <p class="note">遊び終わったら「挑戦状を送る」で友達にリンクを送れます。友達は同じ順番の動物で、あなたのスコアに挑戦できます。</p>
  </div>
 </section>
@@ -244,5 +259,7 @@ document.addEventListener('dblclick',e=>{if(e.target.closest('#play'))e.preventD
 document.addEventListener('gesturestart',e=>e.preventDefault());
 }
 </script>
+<div class="hlp" id="hlp" role="dialog" aria-label="ころまるのあそびかた"><div class="in"><div class="hd"><h2>ころまるのあそびかた</h2><button id="helpX">とじる</button></div><div class="hc"><h3>きほん</h3><ul><li>画面を指でなぞって落とす場所を決め、指をはなすと動物が落ちます。</li><li>同じ動物どうしがくっつくと、ひとつ大きな動物に育ちます。</li><li>点線より上にはみ出したままになると、おしまいです。</li></ul></div><div class="hc"><h3>育つ順番と点数</h3><p style="font-size:20px;line-height:1.6">🐣›🐥›🐭›🐹›🐰›🐱›🐶›🐨›🐼›🐻›🐳</p><ul><li>大きい動物ができるほど、たくさん点がもらえます（🐥＝3点 … 🐳＝66点）。</li><li>🐳どうしをくっつけると、2匹とも消えて100点！</li></ul></div><div class="hc"><h3>友達とスコア勝負</h3><ul><li>終わったら「友達に挑戦状を送る」でリンクを送ります。</li><li>友達は、あなたと同じ順番で落ちてくる動物でスコアに挑戦できます。</li><li>終わると勝ち負けが出て、「結果を送る」で返事ができます。</li></ul></div><div class="hc"><h3>ランキング</h3><ul><li><b>じぶん</b>：この端末でとったスコアのトップ10。</li><li><b>友達</b>：届いた挑戦状や結果のリンクを開くと、その人のスコアが入ります。</li><li>記録はそれぞれのスマホの中に保存されます。</li></ul></div><div class="hc"><h3>そのほか</h3><ul><li>右上の「ストップ」で一時停止できます。アプリを閉じたときも自動で止まります。</li></ul></div><button onclick="document.getElementById('hlp').classList.remove('on')">とじる</button></div></div>
+<script>{const h=document.getElementById('hlp');document.getElementById('helpBtn').addEventListener('click',()=>{h.classList.add('on');h.scrollTop=0});document.getElementById('helpX').addEventListener('click',()=>h.classList.remove('on'))}</script>
 </body>
 </html>

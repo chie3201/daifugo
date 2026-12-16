@@ -87,6 +87,20 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
 #play,#play *{touch-action:none}
+.hlp{position:fixed;inset:0;z-index:90;background:#f6f0ebf7;display:none;overflow:auto;padding:0 16px calc(24px + env(safe-area-inset-bottom));-webkit-user-select:text;user-select:text;touch-action:pan-y}
+.hlp.on{display:block}
+.hlp .in{max-width:520px;margin:0 auto;display:grid;gap:12px}
+.hlp .hd{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:#f6f0eb;padding:12px 0 8px;z-index:1}
+.hlp .hd h2{flex:1;font-size:22px;margin:0;color:#8a5548}
+.hlp .hc{background:#fff;border-radius:18px;padding:12px 16px;box-shadow:0 4px 14px #8a554822;color:#6b4438}
+.hlp h3{margin:0 0 6px;font-size:16px;color:#8a5548}
+.hlp p,.hlp li,.hlp dd{margin:0;font-size:14px;line-height:1.7}
+.hlp ul{margin:0;padding-left:1.2em}
+.hlp dl{margin:0}
+.hlp dt{font-weight:800;color:#c46aa8;margin-top:8px}
+.hlp dt small{color:#a98b80;font-weight:400}
+.hlp dd{margin-left:.2em}
+#helpBtn{width:100%}
 </style>
 </head>
 <body>
@@ -105,6 +119,7 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
    <div class="row"><input id="codeIn" maxlength="8" placeholder="部屋コード" autocapitalize="off"><button id="joinBtn" style="flex:0 0 auto">入る</button></div>
    <p class="note" id="homeNote">友達から届いたリンクを開くと、その部屋に入れます。</p>
   </div>
+<button id="helpBtn">📖 あそびかた</button>
  </div>
 </section>
 
@@ -366,5 +381,7 @@ document.addEventListener('dblclick',e=>{if(e.target.closest('#play'))e.preventD
 document.addEventListener('gesturestart',e=>e.preventDefault());
 }
 </script>
+<div class="hlp" id="hlp" role="dialog" aria-label="かおポップのあそびかた"><div class="in"><div class="hd"><h2>かおポップのあそびかた</h2><button id="helpX">とじる</button></div><div class="hc"><h3>きほん</h3><ul><li>上から2こ1組の顔が落ちてきます。</li><li>同じ顔が<b>4つ以上</b>たて・よこにつながると消えます。</li><li>消えたあとに上の顔が落ちて、また4つそろうと<b>れんさ</b>！れんさが多いほど大きな攻撃になります。</li><li>上の段の「×」の場所までうまると負けです。</li></ul></div><div class="hc"><h3>攻撃とおじゃま</h3><ul><li>消した分だけ、相手に白い「おじゃま玉」が降ります。</li><li>自分の上に出ている玉のマークは、これから降ってくるおじゃまです。</li><li>おじゃまが降る前に自分も消すと、打ち消せます。</li><li>おじゃま玉は、となりの顔が消えるといっしょに消えます。</li></ul></div><div class="hc"><h3>ボタン</h3><ul><li>◀ ▶：左右に動かす</li><li>⟳：回す</li><li>▼：押している間、速く落ちる</li></ul></div><div class="hc"><h3>対戦のしかた</h3><ul><li><b>CPUと</b>：強さ（よわい・ふつう・つよい）を選んで開始。</li><li><b>友達と</b>（2人）：「部屋を作る」→招待リンクを送る→そろったら部屋を作った人が「対戦スタート」。</li></ul></div><button onclick="document.getElementById('hlp').classList.remove('on')">とじる</button></div></div>
+<script>{const h=document.getElementById('hlp');document.getElementById('helpBtn').addEventListener('click',()=>{h.classList.add('on');h.scrollTop=0});document.getElementById('helpX').addEventListener('click',()=>h.classList.remove('on'))}</script>
 </body>
 </html>
