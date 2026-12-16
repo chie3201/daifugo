@@ -43,17 +43,17 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
 .top span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34%}
 .arena{flex:1;display:flex;gap:8px;justify-content:center;align-items:flex-start;min-height:0}
 .bwrap{position:relative}
-.board{position:relative;width:calc(var(--cs)*6);height:calc(var(--cs)*12);background:var(--pan);border-radius:16px;box-shadow:var(--sh),inset 0 0 0 2px var(--line);overflow:hidden;
+.board{position:relative;width:calc(var(--cs)*8);height:calc(var(--cs)*12);background:var(--pan);border-radius:16px;box-shadow:var(--sh),inset 0 0 0 2px var(--line);overflow:hidden;
  background-image:linear-gradient(90deg,#f3e9e3 1px,transparent 1px);background-size:var(--cs) 100%}
+.board .xm{left:calc(var(--cs)*3)!important}
 .board .xm{position:absolute;left:calc(var(--cs)*2);top:0;width:var(--cs);height:var(--cs);display:grid;place-items:center;color:#e8b4b4;font-weight:800;font-size:calc(var(--cs)*.6)}
 .c{position:absolute;left:calc(var(--x)*var(--cs));top:calc(var(--y)*var(--cs));width:var(--cs);height:var(--cs);display:grid;place-items:center;font-style:normal;border-radius:50%;font-size:calc(var(--cs)*.78);line-height:1}
 .c::before{content:"";position:absolute;inset:6%;border-radius:50%;background:var(--bgc)}
 .c span{position:relative;filter:var(--f)}
 .c1{--bgc:#ffeaa0;--f:none}
 .c2{--bgc:#ffd0e2;--f:hue-rotate(-55deg) saturate(.6) brightness(1.18)}
-.c3{--bgc:#dedede;--f:grayscale(1) brightness(1.08)}
-.c4{--bgc:#ffc58a;--f:hue-rotate(-24deg) saturate(1.7)}
-.c5{--bgc:#e6cfb6;--f:sepia(.75) saturate(.75) hue-rotate(-12deg) brightness(.93)}
+.c3{--bgc:#ffc58a;--f:hue-rotate(-24deg) saturate(1.7)}
+.c4{--bgc:#e6cfb6;--f:sepia(.75) saturate(.75) hue-rotate(-12deg) brightness(.93)}
 .c9::before{background:radial-gradient(circle at 35% 30%,#fff,#e9e2de 60%,#d5ccc7);box-shadow:inset 0 0 0 2px #cfc5bf}
 .c.gh{opacity:.28}
 .c.pp{animation:pp .42s ease-in forwards}
@@ -70,9 +70,10 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
 .nx .pr{position:relative;width:calc(var(--ns)*1);height:calc(var(--ns)*2);--cs:var(--ns)}
 .nx .pr.s{--ns:22px}
 .sc{font-weight:800;font-size:15px;color:var(--brn);font-variant-numeric:tabular-nums}
-.mini{--cs:15px;border-radius:10px}
-.ctrl{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:6px 2px calc(10px + env(safe-area-inset-bottom))}
-.ctrl button{height:64px;font-size:28px;border-radius:18px;padding:0;touch-action:none}
+.mini{--cs:11px;border-radius:10px}
+.ctrl{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:6px 2px calc(10px + env(safe-area-inset-bottom))}
+.ctrl button.dn{grid-column:1/-1;height:46px}
+.ctrl button{height:60px;font-size:28px;border-radius:18px;padding:0;touch-action:none}
 .ctrl button.dn{background:#fff3ec}
 .ctrl button.rt{background:#eaf6f5;color:var(--acc)}
 .ctrl button:active,.ctrl button.hold{transform:scale(.94);background:var(--pan2)}
@@ -90,7 +91,7 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
 <body>
 <section class="scr on" id="home">
  <div class="wrap">
-  <div class="hero"><h1>かおポップ</h1><div class="faces">🥹😍😎🥴🫩</div><p class="note">同じ顔を4つつなげると消える！連鎖でおじゃまを送って、相手を埋めたら勝ち。</p></div>
+  <div class="hero"><h1>かおポップ</h1><div class="faces">🥹😍🥴🫩</div><p class="note">同じ顔を4つつなげると消える！連鎖でおじゃまを送って、相手を埋めたら勝ち。</p></div>
   <div class="box"><label for="nameIn">あなたの名前</label><input id="nameIn" maxlength="10" placeholder="例：ちえ" autocomplete="nickname"></div>
   <div class="box">
    <h2 style="font-size:20px">CPUと対戦</h2>
@@ -129,11 +130,11 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
   </div>
  </div>
  <div class="ctrl">
-  <button class="rt" data-k="rl" aria-label="左回転">⟲</button>
   <button data-k="l" aria-label="左">◀</button>
-  <button class="dn" data-k="d" aria-label="下">▼</button>
-  <button data-k="r" aria-label="右">▶</button>
+  <button class="rt" data-k="rl" aria-label="左回転">⟲</button>
   <button class="rt" data-k="rr" aria-label="右回転">⟳</button>
+  <button data-k="r" aria-label="右">▶</button>
+  <button class="dn" data-k="d" aria-label="下">▼</button>
  </div>
 </section>
 
@@ -144,8 +145,8 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const EM=['','🥹','😍','😎','🥴','🫩'];
-const W=6,H=13,DX=[0,1,0,-1],DY=[-1,0,1,0];
+const EM=['','🥹','😍','🥴','🫩'];
+const W=8,H=13,SX=3,DX=[0,1,0,-1],DY=[-1,0,1,0];
 function ls(k,v){try{if(v===undefined){const x=localStorage.getItem(k);return x?JSON.parse(x):null}localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
 function rid(n){const a='abcdefghijkmnpqrstuvwxyz23456789';let s='';for(let i=0;i<n;i++)s+=a[Math.random()*a.length|0];return s}
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1800)}
@@ -179,8 +180,8 @@ class Game{
   for(let i=0;i<3;i++)this.q.push(this.pair())}
  pair(){return[1+(this.r()*this.nc|0),1+(this.r()*this.nc|0)]}
  start(){this.spawn()}
- spawn(){const[a,b]=this.q.shift();this.q.push(this.pair());this.p={x:2,y:1,r:0,a,b};this.phase='fall';this.t=0;this.ld=0;this.lr=0;this.ver++;
-  if(this.g[1*W+2])this.die()}
+ spawn(){const[a,b]=this.q.shift();this.q.push(this.pair());this.p={x:SX,y:1,r:0,a,b};this.phase='fall';this.t=0;this.ld=0;this.lr=0;this.ver++;
+  if(this.g[1*W+SX])this.die()}
  cells(p=this.p){return[[p.x,p.y,p.a],[p.x+DX[p.r],p.y+DY[p.r],p.b]]}
  fits(p){return this.cells(p).every(([x,y])=>x>=0&&x<W&&y<H&&(y<0||!this.g[y*W+x]))}
  move(d){if(this.phase!=='fall')return false;const q={...this.p,x:this.p.x+d};if(this.fits(q)){this.p=q;this.touch();return true}return false}
@@ -201,15 +202,15 @@ class Game{
   }}
  lock(){for(const[x,y,c]of this.cells())if(y>=0)this.g[y*W+x]=c;this.p=null;gravity(this.g);this.chain=0;this.phase='settle';this.t=0;this.ver++}
  check(){const{pop,groups}=findGroups(this.g);
-  if(pop.length){this.chain++;const s=stepScore(groups,this.chain);this.score+=s;let n=Math.floor((s+this.carry)/70);this.carry=(s+this.carry)%70;
+  if(pop.length){this.chain++;const s=stepScore(groups,this.chain);this.score+=s;let n=Math.floor((s+this.carry)/120);this.carry=(s+this.carry)%120;
    if(this.pend>0){const k=Math.min(this.pend,n);this.pend-=k;n-=k}
    if(n>0)this.onAtk(n);
    this.popSet=pop;this.phase='pop';this.t=0;this.ver++;this.onFx(this.chain);return}
   if(this.pend>0){this.dropG();this.phase='garb';this.t=0;this.ver++;return}
   this.spawn()}
- dropG(){const n=Math.min(this.pend,30);this.pend-=n;const cnt=Array(W).fill(Math.floor(n/6));
-  const cols=[0,1,2,3,4,5];for(let i=5;i>0;i--){const j=this.gr()*(i+1)|0;[cols[i],cols[j]]=[cols[j],cols[i]]}
-  cols.slice(0,n%6).forEach(c=>cnt[c]++);
+ dropG(){const n=Math.min(this.pend,W*5);this.pend-=n;const cnt=Array(W).fill(Math.floor(n/W));
+  const cols=[...Array(W).keys()];for(let i=W-1;i>0;i--){const j=this.gr()*(i+1)|0;[cols[i],cols[j]]=[cols[j],cols[i]]}
+  cols.slice(0,n%W).forEach(c=>cnt[c]++);
   for(let x=0;x<W;x++){const top=colTop(this.g,x);for(let k=0;k<cnt[x];k++){const y=top-1-k;if(y<0)break;this.g[y*W+x]=9}}}
  die(){this.dead=true;this.phase='over';this.ver++;this.onLose()}
  snap(){let s='';for(let i=W;i<W*H;i++)s+=this.g[i];return{g:s,p:this.p?[this.p.x,this.p.y,this.p.r,this.p.a,this.p.b]:null,pp:this.popSet||null,pend:this.pend,sc:this.score}}
@@ -220,26 +221,26 @@ function place(g,x,r,a,b){const t=g.slice(),xs=[[x,a],[x+DX[r],b]];
  if(r===2){xs.reverse()}
  for(const[cx,c]of xs){if(cx<0||cx>=W)return null;const y=colTop(t,cx)-1;if(y<0)return null;t[y*W+cx]=c}
  return t}
-function reach(g,x,r){const xs=[x,x+DX[r]];const lo=Math.min(2,...xs),hi=Math.max(2,...xs);for(let c=lo;c<=hi;c++)if(g[1*W+c])return false;return true}
+function reach(g,x,r){const xs=[x,x+DX[r]];const lo=Math.min(SX,...xs),hi=Math.max(SX,...xs);for(let c=lo;c<=hi;c++)if(g[1*W+c])return false;return true}
 function shape(g){let v=0;const seen=new Uint8Array(W*H);
  for(let i=W;i<W*H;i++){const c=g[i];if(!c||c===9||seen[i])continue;let n=0;const st=[i];seen[i]=1;
   while(st.length){const j=st.pop();n++;const x=j%W,y=j/W|0;for(const[nx,ny]of NB(x,y)){if(nx<0||nx>=W||ny<1||ny>=H)continue;const k=ny*W+nx;if(!seen[k]&&g[k]===c){seen[k]=1;st.push(k)}}}
   v+=n===2?3:n===3?8:0}
- for(let x=0;x<W;x++){const h=H-colTop(g,x);v-=h*h*.12;if(x===2&&h>8)v-=(h-8)*40;if(x===2||x===3)v-=h*.6}
+ for(let x=0;x<W;x++){const h=H-colTop(g,x);v-=h*h*.12;if(x===SX&&h>8)v-=(h-8)*40;if(x===SX||x===SX+1)v-=h*.6}
  return v}
 function potential(g,nc){let best=0;for(let c=1;c<=nc;c++)for(let x=0;x<W;x++){const top=colTop(g,x);if(top<3)continue;const t=g.slice();t[(top-1)*W+x]=c;t[(top-2)*W+x]=c;const r=simulate(t);if(r.chain>best)best=r.chain}return best}
 function think(G,lv){
- const g=G.g,{a,b}=G.p,danger=(H-colTop(g,2))>=8||G.pend>=(lv===2?12:6),target=[1,3,6][lv];let best=null,bv=-1e12;
+ const g=G.g,{a,b}=G.p,danger=(H-colTop(g,SX))>=8||G.pend>=(lv===2?12:6),target=[1,3,6][lv];let best=null,bv=-1e12;
  for(let r=0;r<4;r++)for(let x=0;x<W;x++){
   if(!reach(g,x,r))continue;const t=place(g,x,r,a,b);if(!t)continue;
   const res=simulate(t);let v;
-  if(t[1*W+2])v=-1e9;
+  if(t[1*W+SX])v=-1e9;
   else if(res.chain>0){v=(res.chain>=target||danger||(lv===2&&res.chain>=3&&G.pend>0))?10000+res.score:shape(t)+(lv?potential(t,G.nc)*25:0)-80}
   else{v=shape(t)+(lv?potential(t,G.nc)*(lv===2?35:22):0);
    if(lv===2&&G.q[0]){const[na,nb]=G.q[0];let nbst=-1e9;for(let r2=0;r2<4;r2++)for(let x2=0;x2<W;x2++){const t2=place(t,x2,r2,na,nb);if(!t2)continue;const rs=simulate(t2);const v2=rs.chain>=target?60+rs.chain*20:shape(t2);if(v2>nbst)nbst=v2}v+=nbst*.35}}
   if(lv===0)v+=Math.random()*60;
   if(v>bv){bv=v;best={x,r}}}
- return best||{x:2,r:0};
+ return best||{x:SX,r:0};
 }
 class Bot{constructor(G,lv){this.G=G;this.lv=lv;this.plan=null;this.t=0;this.wait=0}
  update(dt){const G=this.G;if(G.phase!=='fall'||G.dead){this.plan=null;G.soft=false;return}
@@ -259,11 +260,11 @@ function drawBoard(el,gs,p,pp,ghost){
   if(ghost)for(const[x,y,c]of[[ghost.x,ghost.y,P.a],[ghost.x+DX[ghost.r],ghost.y+DY[ghost.r],P.b]])if(y>=1)h+=cellH(x,y,c,'gh');
   for(const[x,y,c]of[[P.x,P.y,P.a],[P.x+DX[P.r],P.y+DY[P.r],P.b]])if(y>=1)h+=cellH(x,y,c)}
  el.innerHTML=h}
-function pendH(n,big=true){let h='';const r=Math.floor(n/30);n%=30;for(let i=0;i<r&&i<4;i++)h+='<i class="r"></i>';for(let i=0;i<Math.floor(n/6);i++)h+='<i class="b"></i>';for(let i=0;i<n%6;i++)h+='<i class="s"></i>';return h}
+function pendH(n,big=true){let h='';const r=Math.floor(n/(W*5));n%=W*5;for(let i=0;i<r&&i<4;i++)h+='<i class="r"></i>';for(let i=0;i<Math.floor(n/W);i++)h+='<i class="b"></i>';for(let i=0;i<n%W;i++)h+='<i class="s"></i>';return h}
 function fx(el,chain){if(chain<2)return;el.textContent=chain+'れんさ！';el.classList.remove('on');void el.offsetWidth;el.classList.add('on')}
-function resize(){const avH=innerHeight-34-90-34-20-(parseInt(getComputedStyle(document.body).paddingBottom)||0),avW=innerWidth-96-8-24;
- const cs=Math.max(18,Math.floor(Math.min(avW/6,avH/12)));document.documentElement.style.setProperty('--cs',cs+'px');
- const ms=Math.max(9,Math.min(15,Math.floor((avH-cs*2.2-140)/12)));$('#opB').style.setProperty('--cs',ms+'px')}
+function resize(){const avH=innerHeight-34-124-34-20-(parseInt(getComputedStyle(document.body).paddingBottom)||0),avW=innerWidth-96-8-24;
+ const cs=Math.max(18,Math.floor(Math.min(avW/W,avH/12)));document.documentElement.style.setProperty('--cs',cs+'px');
+ const ms=Math.max(8,Math.min(11,Math.floor((avH-cs*2.2-140)/12)));$('#opB').style.setProperty('--cs',ms+'px')}
 addEventListener('resize',resize);
 
 /* ---------- match ---------- */
@@ -271,8 +272,8 @@ let me=ls('kp-me')||{name:''};const saveMe=()=>ls('kp-me',me);
 let mode=null,G=null,bot=null,opG=null,opSnap=null,net=null,wins=[0,0],running=false,lv=1,last=0,lastSent=0,sentVer=-1,drawnVer=-1,opDrawn=null,ended=false;
 function setupMatch(seed){
  ended=false;$('#ov').classList.remove('on');
- G=new Game({seed,nc:5,onAtk:n=>{if(mode==='cpu')opG.pend+=n;else net&&net.send({k:'atk',n})},onLose:()=>lose(),onFx:c=>{fx($('#myChain'),c)}});
- if(mode==='cpu'){opG=new Game({seed,nc:5,onAtk:n=>{G.pend+=n},onLose:()=>win(),onFx:c=>fx($('#opChain'),c)});bot=new Bot(opG,lv)}
+ G=new Game({seed,nc:4,onAtk:n=>{if(mode==='cpu')opG.pend+=n;else net&&net.send({k:'atk',n})},onLose:()=>lose(),onFx:c=>{fx($('#myChain'),c)}});
+ if(mode==='cpu'){opG=new Game({seed,nc:4,onAtk:n=>{G.pend+=n},onLose:()=>win(),onFx:c=>fx($('#opChain'),c)});bot=new Bot(opG,lv)}
  else{opG=null;bot=null;opSnap=null}
  $('#meN').textContent=me.name||'あなた';$('#wins').textContent=wins[0]+' - '+wins[1];
  show('play');drawAll(true);
@@ -291,7 +292,7 @@ function drawAll(force){
   $('#nx').innerHTML=G.q.slice(0,2).map((pr,i)=>`<div class="pr${i?' s':''}" style="--ns:${i?22:28}px">${cellH(0,1,pr[1])}${cellH(0,2,pr[0])}</div>`).join('')}
  const os=mode==='cpu'?(opG?opG.snap():null):opSnap;
  if(os&&os!==opDrawn&&(mode!=='cpu'||force||opG.ver!==opDrawn?.v)){drawBoard($('#opB'),os.g,os.p,os.pp,null);$('#opPend').innerHTML=pendH(os.pend);opDrawn=mode==='cpu'?{v:opG.ver}:os}
- if(!os&&force)drawBoard($('#opB'),'0'.repeat(72),null,null,null);
+ if(!os&&force)drawBoard($('#opB'),'0'.repeat(W*(H-1)),null,null,null);
 }
 function loop(ts){const dt=Math.min(50,ts-(last||ts));last=ts;
  if(running){G.update(dt);if(opG)opG.update(dt);if(bot)bot.update(dt);
@@ -329,7 +330,7 @@ let opName='';
 function onMsg(d){
  if(d.k==='hi'){opName=String(d.name||'あいて').slice(0,10);$('#opN').textContent=opName;$('#opL').textContent=opName;lobbyUI()}
  else if(d.k==='start'&&!net.host&&Number.isFinite(d.seed)){setupMatch(d.seed)}
- else if(d.k==='snap'&&d.s&&typeof d.s.g==='string'&&d.s.g.length===72){opSnap={g:d.s.g.replace(/[^0-9]/g,'0'),p:Array.isArray(d.s.p)?d.s.p.map(Number):null,pp:Array.isArray(d.s.pp)?d.s.pp.map(Number):null,pend:+d.s.pend||0}}
+ else if(d.k==='snap'&&d.s&&typeof d.s.g==='string'&&d.s.g.length===W*(H-1)){opSnap={g:d.s.g.replace(/[^0-9]/g,'0'),p:Array.isArray(d.s.p)?d.s.p.map(Number):null,pp:Array.isArray(d.s.pp)?d.s.pp.map(Number):null,pend:+d.s.pend||0}}
  else if(d.k==='atk'&&G&&running){G.pend+=Math.max(0,Math.min(200,+d.n||0));G.ver++}
  else if(d.k==='over'&&running){win()}
 }
