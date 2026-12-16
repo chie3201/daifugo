@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ゲームいちらん</title>
+<meta name="description" content="作ったゲームのリンクまとめ">
+<meta name="apple-mobile-web-app-title" content="ゲーム">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f0eb;--pan:#fff;--pan2:#f8eee8;--ink:#6b4438;--brn:#8a5548;--mut:#a98b80;--acc:#4fa6a2;--sh:0 4px 14px #8a554822}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;touch-action:manipulation}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c",system-ui,sans-serif;padding:20px 16px calc(24px + env(safe-area-inset-bottom))}
+.wrap{max-width:520px;margin:0 auto;display:grid;gap:12px}
+h1{margin:4px 0 2px;text-align:center;font-size:30px;color:var(--brn)}
+.sub{text-align:center;color:var(--mut);font-size:13px;margin:0 0 6px}
+.g{background:var(--pan);border-radius:22px;box-shadow:var(--sh);padding:14px;display:grid;grid-template-columns:56px 1fr;gap:4px 12px;align-items:center}
+.ic{grid-row:span 2;width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-size:32px}
+.g h2{margin:0;font-size:19px;color:var(--brn);line-height:1.2}
+.g p{margin:0;color:var(--mut);font-size:13px;line-height:1.4}
+.bt{grid-column:1/-1;display:flex;gap:8px;margin-top:8px}
+.bt a,.bt button{flex:1;min-height:44px;border-radius:14px;border:0;display:grid;place-items:center;font:800 15px "M PLUS Rounded 1c",sans-serif;text-decoration:none;cursor:pointer}
+.bt a{background:var(--acc);color:#fff;box-shadow:var(--sh)}
+.bt button{background:var(--pan2);color:var(--brn);flex:0 0 auto;padding:0 14px}
+.url{grid-column:1/-1;font-size:12px;color:var(--mut);word-break:break-all;-webkit-user-select:text;user-select:text}
+.tip{background:#fff3ec;border-radius:16px;padding:12px 14px;font-size:13px;color:var(--brn);line-height:1.6}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#b48f82e6;color:#fff;font-weight:800;padding:6px 16px;border-radius:99px;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <h1>ゲームいちらん</h1>
+ <p class="sub">タップで開く・「送る」で友達にリンクを送れます</p>
+ <div id="list"></div>
+ <div class="tip">📌 このページをiPhoneのホーム画面に置くと、アプリみたいにすぐ開けます。<br>Safariで下の <b>共有ボタン（□↑）</b> →「<b>ホーム画面に追加</b>」</div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const base=location.origin+location.pathname.replace(/games\/?(index\.html)?$/,'');
+const G=[
+ ['🃏','#ffe3d4','大富豪','2〜6人でオンライン対戦。CPU3人とひとりでも。チャットつき。',''],
+ ['🥹','#fff1b8','かおポップ','同じ顔を4つつなげて消す、2人対戦パズル。CPU対戦あり。','kaopop/'],
+ ['🧱','#e3f4f2','つみっこ','横一列そろえて消す、2人対戦ブロックパズル。CPU対戦あり。','tsumikko/'],
+ ['🐣','#ffd6e4','ころまる','同じ動物をくっつけて育てる。挑戦状で友達とスコア勝負。','koromaru/'],
+];
+const list=document.getElementById('list');list.style.cssText='display:grid;gap:12px';
+list.innerHTML=G.map(([e,c,n,d,p],i)=>`<div class="g"><div class="ic" style="background:${c}">${e}</div><h2>${n}</h2><p>${d}</p>
+ <div class="bt"><a href="${base+p}">あそぶ</a><button data-i="${i}">送る</button></div><div class="url">${base+p}</div></div>`).join('');
+let tt;const toast=t=>{const el=document.getElementById('toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),1600)};
+list.addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const g=G[+b.dataset.i],u=base+g[4];
+ if(navigator.share)navigator.share({title:g[2],text:g[2]+'で遊ぼう！',url:u}).catch(()=>{});
+ else(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('リンクをコピーしました')).catch(()=>prompt('このリンクをコピーしてね',u))});
+}
+</script>
+</body>
+</html>
