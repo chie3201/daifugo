@@ -67,7 +67,16 @@ canvas.bd{display:block;border-radius:14px;box-shadow:var(--sh),0 0 0 2px var(--
 .ctrl button:active,.ctrl button.hold{transform:scale(.94);background:var(--pan2)}
 .ov{position:fixed;inset:0;background:#f6f0ebcc;display:none;place-items:center;z-index:30;padding:20px}
 .ov.on{display:grid}
-.ov .box{width:min(360px,100%);text-align:center}
+.ov .box{width:min(360px,100%);text-align:center;max-height:calc(100vh - 40px);overflow:auto}
+.pchat{display:grid;gap:8px;text-align:left}
+.pchat[hidden]{display:none}
+.plog{background:var(--pan2);border-radius:14px;padding:8px;height:170px;overflow:auto;display:flex;flex-direction:column;gap:6px;-webkit-user-select:text;user-select:text}
+.plog .m{max-width:85%;padding:5px 10px;border-radius:14px;background:#fff;font-size:14px;line-height:1.4;word-break:break-word;align-self:flex-start;box-shadow:0 1px 3px #8a554820}
+.plog .m b{display:block;font-size:11px;color:var(--mag)}
+.plog .m.me{align-self:flex-end;background:#e3f4f2}.plog .m.me b{color:var(--acc)}
+.plog .e{margin:auto;color:var(--mut);font-size:13px}
+.pq{display:flex;gap:6px;overflow-x:auto}.pq button{min-height:34px;font-size:13px;padding:0 10px;border-radius:99px;box-shadow:none;background:var(--pan2);white-space:nowrap;flex:0 0 auto}
+.pin{display:flex;gap:6px}.pin input{flex:1;min-height:42px}.pin button{min-height:42px;flex:0 0 auto}
 .ov h2{font-size:40px}
 .cd{position:absolute;inset:0;display:none;place-items:center;font-size:90px;font-weight:800;color:var(--hot);-webkit-text-stroke:4px #fff;paint-order:stroke;z-index:6}
 .cd.on{display:grid}
@@ -144,7 +153,11 @@ canvas.bd{display:block;border-radius:14px;box-shadow:var(--sh),0 0 0 2px var(--
  </div>
 </section>
 
-<div class="ov" id="pov"><div class="box"><h2>ストップ中</h2><p id="povS" class="note" style="font-size:15px"></p><button class="pri" id="resumeBtn">再開する</button><button id="quitBtn">やめてもどる</button></div></div>
+<div class="ov" id="pov"><div class="box"><h2>ストップ中</h2><p id="povS" class="note" style="font-size:15px"></p>
+ <div class="pchat" id="pchat" hidden><div class="plog" id="plog"></div>
+  <div class="pq"><button>ちょっと休憩</button><button>トイレ行ってくる</button><button>OK！</button><button>そろそろ再開しよ</button><button>ごめん！</button></div>
+  <div class="pin"><input id="pIn" maxlength="60" placeholder="チャットを入力" enterkeyhint="send"><button class="pri" id="pSend">送信</button></div></div>
+ <button class="pri" id="resumeBtn">再開する</button><button id="quitBtn">やめてもどる</button></div></div>
 <div class="ov" id="ov"><div class="box"><h2 id="ovT"></h2><p id="ovS" class="note" style="font-size:15px"></p><button class="pri" id="againBtn">もう一回</button><button id="backBtn">もどる</button></div></div>
 <div class="toast" id="toast"></div>
 
@@ -297,7 +310,14 @@ function setupMatch(seed){
 function countdown(cb){clearInterval(cdIv);let n=3;const cd=$('#cdown');cd.textContent=n;cd.classList.add('on');
  cdIv=setInterval(()=>{n--;if(n>0){cd.textContent=n}else{clearInterval(cdIv);cdIv=null;cd.classList.remove('on');cb()}},700)}
 function pauseGame(who,send){if(!running||paused||ended)return;paused=true;if(G)G.soft=false;clearInterval(cdIv);cdIv=null;$('#cdown').classList.remove('on');
- $('#povS').textContent=who+'がストップしました';$('#pov').classList.add('on');if(send&&mode==='net'&&net)net.send({k:'pause'})}
+ $('#povS').textContent=who+'がストップしました';$('#pchat').hidden=mode!=='net';drawChat();$('#pov').classList.add('on');if(send&&mode==='net'&&net)net.send({k:'pause'})}
+let chats=[];
+function drawChat(){const l=$('#plog');l.innerHTML=chats.length?chats.map(c=>`<div class="m${c.me?' me':''}"><b>${esc(c.n)}</b>${esc(c.t)}</div>`).join(''):'<div class="e">止まっている間はチャットできます</div>';l.scrollTop=l.scrollHeight}
+function addChat(n,t,mine){chats.push({n,t,me:mine});if(chats.length>50)chats.shift();drawChat()}
+function sendChat(t){t=String(t).trim().slice(0,60);if(!t||mode!=='net'||!net)return;net.send({k:'chat',t});addChat(me.name||'あなた',t,true)}
+$('#pSend').addEventListener('click',()=>{sendChat($('#pIn').value);$('#pIn').value=''});
+$('#pIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();sendChat($('#pIn').value);$('#pIn').value=''}});
+document.querySelectorAll('.pq button').forEach(b=>b.addEventListener('click',()=>sendChat(b.textContent)));
 function resumeGame(send){if(!paused||ended)return;$('#pov').classList.remove('on');if(send&&mode==='net'&&net)net.send({k:'resume'});countdown(()=>{paused=false})}
 $('#stopBtn').addEventListener('click',()=>pauseGame(me.name||'あなた',true));
 $('#resumeBtn').addEventListener('click',()=>resumeGame(true));
@@ -362,6 +382,7 @@ function onMsg(d){
  else if(d.k==='atk'&&G&&running){G.recv(Math.max(0,Math.min(40,+d.n||0)))}
  else if(d.k==='over'&&running){$('#pov').classList.remove('on');paused=false;win()}
  else if(d.k==='pause'){pauseGame(opName||'あいて',false)}
+ else if(d.k==='chat'&&typeof d.t==='string'){addChat(opName||'あいて',d.t.slice(0,60),false)}
  else if(d.k==='resume'){resumeGame(false)}
 }
 function onState(s){if(s==='close'){toast('相手との接続が切れました');opName=''}lobbyUI()}
