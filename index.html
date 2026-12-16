@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>オンライン大富豪</title>
+<meta name="description" content="2〜6人でリアルタイムに遊べるオンライン大富豪（大貧民）のトランプゲーム。部屋のリンクを共有して友達と同じ卓に入り、吹き出しでひとことを送り合いながら対戦する。革命・階段・しばり・8切りなどのローカルルールをホストが切り替えられる。強めのCPUを加えて1人でも遊べる。クリーム色の背景にパステルカラーのプレイヤー枠と白いカードが並ぶ、かわいいスマホ向けの画面。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f6f0eb;--pan:#fff;--pan2:#f8eee8;--ink:#6b4438;--brn:#8a5548;--mut:#a98b80;--line:#eadfd8;--card:#fff;--cink:#3d2c28;--red:#dc4b4b;--acc:#4fa6a2;--hot:#f06a2c;--badge:#e53935;--yel:#f2d675;--mag:#c46aa8;--sh:0 4px 14px #8a554822}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 16px;background:var(--pan);color:var(--brn);font-weight:800;box-shadow:var(--sh)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+button.pri{background:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:default;box-shadow:none}
+input{font-size:16px;min-height:44px;border-radius:14px;border:2px solid var(--line);background:var(--pan);color:var(--ink);padding:0 12px;width:100%}
+h1,h2{font-family:"M PLUS Rounded 1c",sans-serif;font-weight:800;line-height:1.1;margin:0;color:var(--brn)}
+.app{display:grid;grid-template-rows:auto 1fr auto;height:100dvh;position:relative}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 12px}
+.bar b{font-weight:800;font-size:22px;color:var(--brn)}
+.bar .code{color:var(--mut);font-size:13px;font-weight:700}
+.bar .sp{flex:1}
+#chatBtn{position:relative;min-height:40px;padding:0 14px;border-radius:99px}
+#chatBtn i{position:absolute;top:-6px;right:-6px;background:var(--badge);color:#fff;font-style:normal;font-size:12px;font-weight:800;border-radius:10px;min-width:20px;height:20px;line-height:20px;padding:0 5px;display:none;text-align:center}
+.main{display:grid;grid-template-columns:minmax(0,1fr);overflow:hidden}
+.scr{overflow:auto;padding:16px;display:none}
+.scr.on{display:block}
+.hero{max-width:560px;margin:3vh auto 0;display:grid;gap:18px}
+.hero h1{font-size:clamp(38px,11vw,58px);text-align:center}
+.fan{height:150px;position:relative;margin:8px 0}
+.fan .cd{position:absolute;left:50%;bottom:0;transform-origin:50% 120%}
+.box{background:var(--pan);border-radius:22px;padding:16px;display:grid;gap:12px;box-shadow:var(--sh)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>input{flex:1 1 160px;width:auto}
+.note{color:var(--mut);font-size:13px;margin:0}
+.lob{max-width:720px;margin:0 auto;display:grid;gap:14px}
+.big{font-weight:800;font-size:36px;letter-spacing:.08em;color:var(--acc)}
+.pl{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--pan2);border-radius:14px}
+.pl .nm{flex:1;font-weight:800}
+.pl .dot{width:14px;height:14px;border-radius:50%;flex:none}
+.pl button{box-shadow:none}
+.tag{font-size:12px;padding:2px 9px;border-radius:99px;background:var(--pan2);color:var(--brn);white-space:nowrap;font-weight:700}
+.tag.h{background:var(--yel);color:#6b4a00}
+.tag.off{background:#ddd2cc;color:#7a6a64}
+.rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.rule{display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;background:var(--pan2);box-shadow:none;padding:0 12px}
+.rule span:last-child{font-size:12px;padding:2px 9px;border-radius:99px;background:#ddd2cc;color:#7a6a64}
+.rule.on span:last-child{background:var(--acc);color:#fff}
+#game{padding:4px 8px 0;display:none;flex-direction:column;gap:6px;height:100%}
+#game.on{display:flex}
+.opps{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:12px 10px;padding:8px 6px 2px}
+.op{background:var(--pc,#8a5548);color:#fff;border-radius:16px;padding:5px 9px;font-size:13px;line-height:1.3;box-shadow:var(--sh);outline:4px solid transparent;transition:outline-color .2s,transform .2s}
+.op.turn{outline:none;box-shadow:0 0 0 3px #fff,0 0 0 7px var(--hot),0 6px 16px #f06a2c66;transform:translateY(-2px);animation:ring 1.4s ease-in-out infinite}
+.op.turn::before{content:"いまの番";position:absolute;top:-11px;left:8px;background:var(--hot);color:#fff;font-size:10px;font-weight:800;border-radius:99px;padding:0 7px;line-height:16px;z-index:2}
+@keyframes ring{50%{box-shadow:0 0 0 3px #fff,0 0 0 9px #f06a2caa,0 6px 18px #f06a2c88}}
+.pass{position:absolute;right:6px;top:50%;transform:translateY(-50%) rotate(-12deg);background:#fff;color:var(--hot);border:3px solid var(--hot);border-radius:10px;font:800 17px/1 "M PLUS Rounded 1c",sans-serif;letter-spacing:.06em;padding:3px 8px;box-shadow:0 3px 8px #0003;z-index:3;pointer-events:none}
+.pass.new{animation:stamp .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes stamp{from{transform:translateY(-50%) rotate(-12deg) scale(2.4);opacity:0}}
+.op.passed{filter:saturate(.55) brightness(1.05)}
+.hand{position:relative;border-radius:20px;transition:box-shadow .2s,background .2s}
+.hand.turn{background:#fff3ec;box-shadow:0 0 0 3px #fff,0 0 0 7px var(--hot);animation:ring 1.4s ease-in-out infinite;margin:4px 6px}
+.hand .pass{top:2px;right:10px;transform:rotate(-12deg)}
+.hand .pass.new{animation:stamp2 .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes stamp2{from{transform:rotate(-12deg) scale(2.4);opacity:0}}
+.op .n{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.op .c{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.op .cnt{font-size:17px;font-weight:800}
+.op .tag{background:#ffffffd9;color:var(--brn)}
+.op .tag.h{background:var(--yel)}
+.back{display:inline-block;width:12px;height:16px;border-radius:3px;background:#fff;border:2px solid #ffffffaa;box-shadow:inset 0 0 0 2px #0000001a}
+.stat{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;min-height:24px}
+.stat .tag{font-size:13px;background:var(--pan);box-shadow:var(--sh)}
+.stat .tag.rv{background:var(--mag);color:#fff;font-weight:800;animation:pop .2s}
+.stat .tag.bk{background:#5a6b9a;color:#fff;font-weight:800;animation:pop .2s}
+.stat .tag.lk{background:var(--hot);color:#fff;font-weight:800;animation:pop .2s}
+.field{flex:1;min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;position:relative;background:var(--pan);border-radius:26px;box-shadow:var(--sh);transition:background .6s}
+.field .cds{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:100%}
+#revbg{position:fixed;inset:0;background:linear-gradient(170deg,#f6c9e2,#d89bc4 60%,#b57bb5);opacity:0;transition:opacity .8s;pointer-events:none}
+body.rev #revbg{opacity:1}
+body.rev .field{background:#fff6fb}
+body.rev .field::after{content:"革命中";position:absolute;inset:0;display:grid;place-items:center;font:800 clamp(56px,20vw,120px) "M PLUS Rounded 1c";color:#c46aa824;pointer-events:none;letter-spacing:.1em}
+.pile{position:relative;width:100%;display:grid;place-items:end center}
+.pile .ly{grid-area:1/1;display:flex;gap:4px;justify-content:center;flex-wrap:wrap;transition:transform .2s}
+.pile .ly.old{filter:brightness(.93) saturate(.8)}
+.pop{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font:800 clamp(24px,7.5vw,40px)/1 "M PLUS Rounded 1c";color:var(--mag);-webkit-text-stroke:2px #fff;paint-order:stroke;text-shadow:0 4px 0 #fff,0 6px 18px #8a554855;white-space:nowrap;pointer-events:none;opacity:0;z-index:12}
+.pop.on{animation:pop2 1.5s ease-out forwards}
+@keyframes pop2{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2)}15%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
+.field .by{color:var(--mut);font-size:13px;font-weight:700}
+.toast{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:var(--brn);color:#fff;font-weight:800;padding:6px 14px;border-radius:99px;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .3s;pointer-events:none;z-index:13}
+.toast.on{opacity:1}
+.prompt{text-align:center;font-weight:800;min-height:24px;color:var(--brn)}
+.prompt.me{color:var(--hot)}
+body.rev .prompt{color:#5a2a4a}
+.hand{display:flex;flex-wrap:wrap;justify-content:center;padding:14px 18px 4px 4px;row-gap:6px}
+.hand .cd{margin-right:-14px;transition:transform .12s}
+.hand .cd.sel{transform:translateY(-12px);box-shadow:0 0 0 3px var(--hot),0 6px 12px #8a554855}
+.acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:6px 0 8px}
+.acts button{flex:1 1 90px;max-width:200px;border-radius:99px}
+.ranks{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.ranks button{min-width:44px;padding:0 8px}
+.ranks button.on{background:var(--hot);color:#fff}
+.cd{width:46px;height:66px;border-radius:9px;background:var(--card);color:var(--cink);box-shadow:0 2px 6px #8a554840;position:relative;flex:none;user-select:none;border:1.5px solid var(--line)}
+.cd.r{color:var(--red)}
+.cd .t{position:absolute;left:4px;top:2px;font-weight:800;font-size:15px;line-height:1.05;text-align:center}
+.cd .m{position:absolute;right:4px;bottom:1px;font-size:24px;line-height:1}
+.cd.jk{background:linear-gradient(150deg,#fff,#fde9a6)}
+.cd.jk .t{font-size:12px;color:#8466b8}
+.cd.jk .m{font-size:22px;color:#e19c38}
+.cd.L{width:56px;height:80px}.cd.L .t{font-size:18px}.cd.L .m{font-size:30px}
+button.cd{padding:0;min-height:0}
+.res{display:grid;gap:6px;width:min(100%,420px);padding:0 10px}
+.res div{display:flex;justify-content:space-between;background:var(--pan2);border-radius:12px;padding:6px 12px;font-weight:800;color:var(--brn)}
+#chat{display:none;flex-direction:column;position:fixed;top:60px;right:8px;width:min(340px,calc(100% - 16px));max-height:60dvh;border-radius:22px;z-index:30;background:var(--pan);box-shadow:0 10px 30px #8a554844}
+#chat.open{display:flex}
+.cbar{position:relative;display:flex;gap:6px;align-items:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:var(--pan);box-shadow:0 -4px 14px #8a554818;border-radius:18px 18px 0 0}
+.cbar[hidden]{display:none}
+.cbar input{flex:1;min-height:40px;border-radius:99px}
+.cbar>button{min-height:40px;border-radius:99px;box-shadow:none;padding:0 14px}
+#qBtn{background:var(--pan2);padding:0 10px;font-size:18px}
+.cbar .q{position:absolute;left:8px;right:8px;bottom:calc(100% + 6px);display:flex;flex-wrap:wrap;gap:6px;padding:10px;background:var(--pan);border-radius:18px;box-shadow:0 6px 20px #8a554844;z-index:31}
+.cbar .q[hidden]{display:none}
+.cbar .q button{min-height:36px;font-size:14px;padding:0 12px;border-radius:99px;background:var(--pan2);box-shadow:none}
+.op,.pl,.prompt{position:relative}
+.bub{position:absolute;z-index:15;left:50%;top:calc(100% + 8px);transform:translateX(-50%);background:#fff;color:var(--ink);font-weight:800;font-size:14px;line-height:1.35;padding:6px 12px;border-radius:14px;width:max-content;max-width:min(220px,80vw);overflow-wrap:anywhere;box-shadow:0 4px 14px #8a554855;border:2px solid var(--line);animation:pop .18s ease-out;pointer-events:none;text-align:left}
+.bub::before{content:"";position:absolute;left:50%;top:-8px;margin-left:-7px;border:7px solid transparent;border-top:0;border-bottom-color:#fff}
+.bub.up{top:auto;bottom:calc(100% + 8px)}.bub.up::before{top:auto;bottom:-8px;border:7px solid transparent;border-bottom:0;border-top-color:#fff}
+.pl .bub{left:auto;right:8px;transform:none;top:50%;translate:0 -50%}.pl .bub::before{display:none}
+@keyframes pop{from{opacity:0;scale:.7}}
+.chd{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;font-weight:800;color:var(--brn)}
+.chd button{box-shadow:none;background:var(--pan2)}
+#log{flex:1;overflow:auto;padding:4px 14px 12px;display:flex;flex-direction:column;gap:4px;font-size:15px}
+#log .s{color:var(--mag);font-weight:800;font-size:14px}
+#log .u b{color:var(--acc);margin-right:6px}
+.think{display:inline-flex;align-items:center;gap:1px;font-size:12px;font-weight:800;background:#fff;color:var(--brn);border-radius:99px;padding:1px 8px}
+.think i{font-style:normal;animation:dot 1.2s infinite}.think i:nth-child(2){animation-delay:.2s}.think i:nth-child(3){animation-delay:.4s}
+@keyframes dot{0%,60%,100%{opacity:.2}30%{opacity:1}}
+.cdown{display:flex;align-items:center;gap:10px;justify-content:center;font-weight:800;color:var(--brn);font-size:14px;margin:0 auto 2px;max-width:360px}
+.cdown b{font-size:20px;color:var(--acc);display:inline-block;min-width:1.4em;text-align:center}
+.cdown i{flex:1;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.cdown s{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width .5s linear}
+.cdown.warn b{color:var(--badge);animation:pop .5s infinite alternate}.cdown.warn s{background:var(--badge)}
+.cd.got{box-shadow:0 0 0 3px var(--acc),0 4px 12px #4fa6a288;background:#effaf9}
+.cd.got::after{content:"もらった";position:absolute;top:-11px;left:-2px;font-size:9px;font-weight:800;color:#fff;background:var(--acc);border-radius:99px;padding:0 5px;line-height:15px;white-space:nowrap}
+.cd.got.sel{box-shadow:0 0 0 3px var(--hot),0 6px 12px #8a554855}
+.fly{position:fixed;left:0;top:0;z-index:60;pointer-events:none;transition:transform .38s cubic-bezier(.3,.7,.3,1),opacity .25s}
+.fly .cd{box-shadow:0 8px 20px #8a554866}
+.cd.bk{background:repeating-linear-gradient(45deg,#c46aa8 0 6px,#d585bb 6px 12px);border:3px solid #fff}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="revbg"></div>
+<div class="app">
+<div class="bar"><b>大富豪</b><span class="code" id="codeL"></span><span class="sp"></span><button id="chatBtn" hidden>ログ<i id="unread"></i></button></div>
+<div class="main" id="main">
+ <div style="overflow:hidden;display:grid;min-height:0">
+  <section class="scr on" id="home">
+   <div class="hero">
+    <h1>オンライン大富豪</h1>
+    <div class="fan" id="fan"></div>
+    <div class="box">
+     <label for="nameIn">あなたの名前</label>
+     <input id="nameIn" maxlength="10" placeholder="例：たろう" autocomplete="nickname">
+    </div>
+    <div class="box">
+     <button class="pri" id="createBtn">部屋を作る（友達と遊ぶ）</button>
+     <button id="soloBtn">1人で遊ぶ（CPU3人と対戦）</button>
+     <div class="row"><input id="codeIn" maxlength="8" placeholder="部屋コード" autocapitalize="off"><button id="joinBtn">入る</button></div>
+     <p class="note" id="homeNote">友達から届いたリンクを開くと、その部屋に直接入れます。2〜6人で遊べます。</p>
+    </div>
+   </div>
+  </section>
+  <section class="scr" id="lobby"></section>
+  <section id="game">
+   <div class="opps" id="opps"></div>
+   <div class="stat" id="stat"></div>
+   <div class="field" id="field"><div class="toast" id="toast"></div><div class="pop" id="pop"></div><div class="cds" id="fcards"></div><div class="by" id="fby"></div></div>
+   <div class="prompt" id="prompt"></div>
+   <div id="extra"></div>
+   <div class="hand" id="hand"></div>
+   <div class="acts" id="acts"></div>
+  </section>
+ </div>
+ <aside id="chat">
+  <div class="chd"><span>ログ</span><button id="chatX" style="min-height:36px">閉じる</button></div>
+  <div id="log"></div>
+ </aside>
+ </div>
+<form id="chatF" class="cbar" hidden><div class="q" id="quick" hidden></div><button type="button" id="qBtn" aria-label="定型文">😊</button><input id="chatIn" maxlength="60" placeholder="ひとこと（吹き出しで出ます）" autocomplete="off" enterkeyhint="send"><button class="pri">送信</button></form>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SU=['♣','♦','♥','♠'],RK=['3','4','5','6','7','8','9','10','J','Q','K','A','2'],JK=52;
+const RULES=[['rev','革命',1],['seq','階段',1],['lock','しばり',1],['s3','スペ3返し',1],['e8','8切り',1],['j11','11バック',1],['s7','7渡し',1],['t10','10捨て',1],['ban','禁止あがり',1],['skip5','5スキップ',0],['rev9','9リバース',0],['q12','12ボンバー',0],['miya','都落ち',0]];
+function ls(k,v){try{if(v===undefined){const x=localStorage.getItem(k);return x?JSON.parse(x):null}localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+function rid(n){const a='abcdefghijkmnpqrstuvwxyz23456789';let s='';for(let i=0;i<n;i++)s+=a[Math.random()*a.length|0];return s}
+let me=ls('dfg-me');if(!me||!me.id)me={id:rid(10),name:''};
+const saveMe=()=>ls('dfg-me',me);saveMe();
+
+let roomDone=false,ROOM=null,R=null,code=null,st=null,sel=new Set(),selR=new Set(),log=[],unread=0,chatOpen=false,lastV=-1,sysOut=[];
+const PCOL=['#c46aa8','#4fa6a2','#e19c38','#8466b8','#5aaee0','#dc7170'];
+const pcol=id=>{const i=st?st.players.findIndex(p=>p.id===id):-1;return PCOL[(i<0?0:i)%6]};
+const isHost=()=>st&&st.host===me.id;
+const pname=id=>{const p=st&&st.players.find(p=>p.id===id);return p?p.name:'？'};
+
+/* ---------- cards ---------- */
+const rk=c=>c>>2,su=c=>c&3;
+function cardHTML(c,cls='',btn=false){
+ const tag=btn?'button':'div',at=btn?` data-c="${c}" aria-label="${c===JK?'ジョーカー':SU[su(c)]+RK[rk(c)]}"`:'';
+ if(c===JK)return `<${tag} class="cd jk ${cls}"${at}><span class="t">JOKER</span><span class="m">★</span></${tag}>`;
+ const red=su(c)===1||su(c)===2;
+ return `<${tag} class="cd ${red?'r':''} ${cls}"${at}><span class="t">${RK[rk(c)]}<br>${SU[su(c)]}</span><span class="m">${SU[su(c)]}</span></${tag}>`;
+}
+const sortH=h=>h.slice().sort((a,b)=>(a===JK?99:a)-(b===JK?99:b));
+const strength=c=>c===JK?99:rk(c);
+
+/* ---------- rules engine ---------- */
+function interps(cards){
+ const n=cards.length,nat=cards.filter(c=>c!==JK),out=[];
+ if(!n||n-nat.length>1)return out;
+ const rs=nat.map(rk),ss=nat.map(su);
+ if(!nat.length)out.push({t:'set',n:1,low:13,high:13});
+ else if(rs.every(r=>r===rs[0]))out.push({t:'set',n,low:rs[0],high:rs[0]});
+ if(n>=3&&ss.every(s=>s===ss[0])&&new Set(rs).size===rs.length){
+  const mn=Math.min(...rs),mx=Math.max(...rs);
+  for(let lo=0;lo+n-1<=12;lo++)if(lo<=mn&&lo+n-1>=mx)out.push({t:'seq',n,low:lo,high:lo+n-1});
+ }
+ return out;
+}
+function okPlay(p,cards,S){
+ const f=S.field;
+ if(p.t==='seq'&&!S.rules.seq)return false;
+ if(!f)return true;
+ if(p.t!==f.t||p.n!==f.n)return false;
+ if(S.lock&&!cards.filter(c=>c!==JK).every(c=>S.lock.includes(su(c))))return false;
+ if(f.n===1&&f.low===13)return !!(S.rules.s3&&cards[0]===3);
+ if(p.low===13)return true;
+ return (S.rev!==S.back)?p.low<f.low:p.low>f.low;
+}
+function choose(cards,S){
+ const inv=S.rev!==S.back;
+ const c=interps(cards).filter(p=>okPlay(p,cards,S)).sort((a,b)=>inv?b.low-a.low:a.low-b.low);
+ return c[0]||null;
+}
+function isFoul(p,cards,S,left){
+ if(!S.rules.ban||left!==cards.length)return false;
+ const rv=S.rev!==(S.rules.rev&&p.t==='set'&&p.n>=4),top=rv?0:12,has=r=>p.low!==13&&p.low<=r&&r<=p.high;
+ return cards.includes(JK)||has(top)||(S.rules.e8&&has(5))||(S.rules.s3&&S.field&&S.field.low===13&&cards[0]===3);
+}
+
+/* ---------- host game logic ---------- */
+function newState(){const rules={};RULES.forEach(([k,,d])=>rules[k]=!!d);return{host:me.id,v:0,phase:'lobby',rules,players:[{id:me.id,name:me.name}],order:[],hands:{},round:0,titles:{},rank:null}}
+const isAct=id=>st.hands[id]&&!st.done.includes(id)&&!st.bottom.includes(id);
+const actList=()=>st.order.filter(isAct);
+function sys(t){sysOut.push(t)}
+function nextAct(from,steps=1){
+ const o=st.order,L=o.length;let i=o.indexOf(from),c=0;
+ for(let k=0;k<L*8;k++){i=(i+st.dir+L)%L;if(isAct(o[i])&&++c===steps)return o[i]}
+ return null;
+}
+function addMv(a){st.mv={k:(st.mv?st.mv.k:0)+1,a}}
+function clearField(){st.field=null;st.pile=[];st.lock=null;st.back=false;st.passed=[];st.lastBy=null}
+function titleOf(i,n){if(i===0)return'大富豪';if(i===n-1)return'大貧民';if(n>=4&&i===1)return'富豪';if(n>=4&&i===n-2)return'貧民';return'平民'}
+function startRound(){
+ const ids=st.players.map(p=>p.id);
+ st.order=ids;st.round++;st.seen=[];st.recv={};st.done=[];st.bottom=[];st.rev=false;st.dir=1;st.pend=null;st.xq=[];clearField();
+ const d=[...Array(53).keys()];for(let i=d.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
+ st.hands={};ids.forEach(i=>st.hands[i]=[]);const s0=Math.random()*ids.length|0;
+ d.forEach((c,k)=>st.hands[ids[(s0+k)%ids.length]].push(c));
+ const prev=st.rank,n=ids.length,same=prev&&prev.length===n&&ids.every(i=>prev.includes(i));
+ st.prevDai=same?prev[0]:null;
+ sys(`第${st.round}ラウンド開始！`);
+ if(same){
+  const pairs=[[prev[0],prev[n-1],2]];if(n>=4)pairs.push([prev[1],prev[n-2],1]);
+  for(const [rich,poor,k] of pairs){
+   const give=st.hands[poor].slice().sort((a,b)=>strength(b)-strength(a)).slice(0,k);
+   st.hands[poor]=st.hands[poor].filter(c=>!give.includes(c));st.hands[rich].push(...give);
+   sys(`${pname(poor)}（${st.titles[poor]}）→ ${pname(rich)}（${st.titles[rich]}）に強いカード${k}枚`);
+   st.recv[rich]=give.slice();st.xq.push({id:rich,to:poor,n:k});
+  }
+  addMv(pairs.map(([rich,poor,k])=>({f:poor,t:rich,n:k})));st.lead=prev[n-1];st.phase='xchg';
+ }else{
+  st.titles={};st.phase='play';st.turn=ids.find(i=>st.hands[i].includes(1));
+  sys(`♦3を持つ${pname(st.turn)}から始めます`);
+ }
+}
+function endRound(){
+ const rank=[...st.done,...actList(),...st.bottom.slice().reverse()];
+ st.rank=rank;st.titles={};rank.forEach((id,i)=>st.titles[id]=titleOf(i,rank.length));
+ st.phase='end';st.turn=null;
+ sys('結果：'+rank.map((id,i)=>`${i+1}位 ${pname(id)}（${st.titles[id]}）`).join(' / '));
+}
+function finishP(pid,foul){
+ if(foul){st.bottom.push(pid);sys(`${pname(pid)} は禁止あがり！反則で最下位`)}
+ else{st.done.push(pid);sys(`${pname(pid)} が上がり！（${st.done.length}位）`);
+  if(st.rules.miya&&st.round>1&&st.done.length===1&&st.prevDai&&st.prevDai!==pid&&isAct(st.prevDai)){
+   st.bottom.push(st.prevDai);st.hands[st.prevDai]=[];sys(`都落ち！${pname(st.prevDai)} は大貧民に`)}
+ }
+ if(actList().length<=1)endRound();
+}
+function advance(pid,skip=0){
+ const t=nextAct(pid,1+skip);
+ if(t===pid||t===null){const lb=st.lastBy;clearField();st.turn=isAct(lb)?lb:nextAct(lb)}else st.turn=t;
+}
+function doPlay(pid,cards){
+ if(st.phase!=='play'||st.turn!==pid||st.pend)return;
+ const h=st.hands[pid];
+ if(!Array.isArray(cards)||!cards.length||new Set(cards).size!==cards.length||!cards.every(c=>h.includes(c)))return;
+ const p=choose(cards,st);if(!p)return;
+ st.recv={};
+ const foul=isFoul(p,cards,st,h.length),prev=st.field,R_=st.rules;
+ const spe3=R_.s3&&prev&&prev.n===1&&prev.low===13&&cards[0]===3;
+ st.hands[pid]=h.filter(c=>!cards.includes(c));
+ if(R_.lock&&prev&&!st.lock){
+  const a=prev.cards.filter(c=>c!==JK).map(su),b=cards.filter(c=>c!==JK).map(su),u=[...new Set([...a,...b])];
+  if(a.length&&b.length&&u.length===p.n){st.lock=u;sys(`しばり！（${u.map(s=>SU[s]).join('')}）`)}
+ }
+ st.seen.push(...cards);st.pile=(st.pile||[]).concat([{c:cards,by:pid}]).slice(-4);st.field={cards,t:p.t,n:p.n,low:p.low,high:p.high,by:pid};st.lastBy=pid;st.passed=[];
+ if(R_.rev&&p.t==='set'&&p.n>=4){st.rev=!st.rev;sys(st.rev?`${pname(pid)} の革命！`:`${pname(pid)} の革命返し！`)}
+ const has=r=>p.low!==13&&p.low<=r&&r<=p.high;
+ let cut=false,skip=0,pend=null;
+ if(spe3){cut=true;sys('スペ3返し！')}
+ else if(R_.e8&&has(5)){cut=true;sys(`${pname(pid)} の8切り！`)}
+ const left=st.hands[pid].length;
+ if(!cut&&p.t==='set'&&p.low<13){
+  const r=p.low;
+  if(r===8&&R_.j11){st.back=true;sys('11バック！場が流れるまで強さが逆転')}
+  if(r===2&&R_.skip5){skip=p.n;sys(`5スキップ！${p.n}人飛ばし`)}
+  if(r===6&&R_.rev9){st.dir*=-1;sys('9リバース！順番が逆回りに')}
+  if(!foul&&left){
+   if(r===4&&R_.s7)pend={k:'give7',id:pid,n:Math.min(p.n,left),to:nextAct(pid)};
+   if(r===7&&R_.t10)pend={k:'toss10',id:pid,n:Math.min(p.n,left)};
+   if(r===9&&R_.q12)pend={k:'bomb',id:pid,n:p.n};
+  }
+ }
+ if(!left||foul){if(foul)st.hands[pid]=[];finishP(pid,foul);if(st.phase!=='play')return}
+ if(cut){clearField();st.turn=isAct(pid)?pid:nextAct(pid);return}
+ if(pend&&(pend.k!=='give7'||pend.to)){st.pend=pend;return}
+ advance(pid,skip);
+}
+function doPass(pid){
+ if(st.phase!=='play'||st.turn!==pid||st.pend||!st.field)return;
+ st.passed.push(pid);st.recv={};
+ const others=actList().filter(x=>x!==st.lastBy);
+ if(others.every(x=>st.passed.includes(x))){const lb=st.lastBy;clearField();st.turn=isAct(lb)?lb:nextAct(lb)}
+ else st.turn=nextAct(pid);
+}
+function doPick(pid,cards,ranks){
+ if(st.phase==='xchg'){
+  const q=st.xq.find(x=>x.id===pid),h=st.hands[pid];
+  if(!q||!Array.isArray(cards)||cards.length!==q.n||new Set(cards).size!==q.n||!cards.every(c=>h.includes(c)))return;
+  st.hands[pid]=h.filter(c=>!cards.includes(c));st.hands[q.to].push(...cards);(st.recv=st.recv||{})[q.to]=cards.slice();addMv([{f:pid,t:q.to,n:q.n,c:cards.slice()}]);
+  st.xq=st.xq.filter(x=>x!==q);sys(`${pname(pid)} が ${pname(q.to)} にカードを${q.n}枚渡しました`);
+  if(!st.xq.length){st.phase='play';st.turn=st.lead;sys(`${st.titles[st.lead]||''}の${pname(st.lead)}から始めます`)}
+  return;
+ }
+ const P=st.pend;if(st.phase!=='play'||!P||P.id!==pid)return;
+ const h=st.hands[pid];
+ if(P.k==='bomb'){
+  if(!Array.isArray(ranks))return;ranks=[...new Set(ranks)].filter(r=>Number.isInteger(r)&&r>=0&&r<13).slice(0,P.n);
+  st.order.forEach(id=>{if(isAct(id))st.hands[id]=st.hands[id].filter(c=>{const x=c===JK||!ranks.includes(rk(c));if(!x)st.seen.push(c);return x})});
+  sys(ranks.length?`12ボンバー！全員の ${ranks.map(r=>RK[r]).join('・')} を捨てさせた`:'12ボンバー（指定なし）');
+  st.pend=null;
+  const o=st.order,i=o.indexOf(pid);
+  for(let k=0;k<o.length&&st.phase==='play';k++){const id=o[(i+k)%o.length];if(isAct(id)&&!st.hands[id].length)finishP(id,false)}
+  if(st.phase==='play')advance(pid);return;
+ }
+ if(!Array.isArray(cards)||new Set(cards).size!==cards.length||!cards.every(c=>h.includes(c)))return;
+ if(P.k==='give7'){if(cards.length!==P.n)return;addMv([{f:pid,t:P.to,n:P.n,c:cards.slice()}]);st.hands[P.to].push(...cards);(st.recv=st.recv||{})[P.to]=cards.slice();sys(`7渡し：${pname(pid)} → ${pname(P.to)} に${P.n}枚`)}
+ else{if(cards.length>P.n)return;st.seen.push(...cards);sys(`10捨て：${pname(pid)} が${cards.length}枚捨てた`)}
+ st.hands[pid]=h.filter(c=>!cards.includes(c));st.pend=null;
+ if(!st.hands[pid].length){finishP(pid,false);if(st.phase!=='play')return}
+ advance(pid);
+}
+function autoAct(pid){sys(`${pname(pid)} の操作をCPUが代行しました`);cpuAct(pid);st.tkey=''}
+/* ---------- CPU (strong) ---------- */
+const isCpu=id=>typeof id==='string'&&id.startsWith('cpu-');
+function grp(h){const g={};h.forEach(c=>{if(c!==JK)(g[rk(c)]=g[rk(c)]||[]).push(c)});return g}
+function evalHand(h,rev,S,mult){
+ if(!h.length)return 0;
+ const g=grp(h),sv=r=>rev?12-r:r,singles=[];let moves=0,w=0;
+ for(const k in g){const r=+k;moves++;const s=sv(r);w+=Math.max(0,s-8)*2.5*mult;
+  if(S.rules.e8&&r===5)w+=7;if(S.rules.rev&&g[k].length>=4)w+=3;if(g[k].length===1)singles.push(g[k][0])}
+ if(h.includes(JK)){moves++;w+=14*mult}
+ if(S.rules.seq)for(let s=0;s<4;s++){const rs=singles.filter(c=>su(c)===s).map(rk).sort((a,b)=>a-b);let run=1;
+  for(let i=1;i<=rs.length;i++){if(i<rs.length&&rs[i]===rs[i-1]+1)run++;else{if(run>=3)moves-=run-1;run=1}}}
+ const top=rev?0:12,bad=c=>c===JK||rk(c)===top||(S.rules.e8&&rk(c)===5);
+ return -moves*10+w-(S.rules.ban&&h.every(bad)?25:0);
+}
+function cpuMoves(h,S){
+ const g=grp(h),hasJ=h.includes(JK),out=[],seen=new Set();
+ const add=cards=>{const key=cards.slice().sort((a,b)=>a-b).join();if(seen.has(key))return;seen.add(key);const p=choose(cards,S);if(p)out.push({cards,p})};
+ for(const k in g){const cs=g[k];for(let m=1;m<(1<<cs.length);m++){const sub=cs.filter((_,i)=>m>>i&1);add(sub);if(hasJ)add([...sub,JK])}}
+ if(hasJ)add([JK]);
+ if(S.rules.seq)for(let s=0;s<4;s++){const have=new Set(h.filter(c=>c!==JK&&su(c)===s).map(rk));
+  for(let lo=0;lo<=10;lo++)for(let len=3;lo+len-1<=12;len++){const need=[];let miss=0;
+   for(let r=lo;r<lo+len;r++){if(have.has(r))need.push(r*4+s);else miss++}
+   if(miss>(hasJ?1:0))break;add(miss?[...need,JK]:need)}}
+ return out;
+}
+function isTop(p,S,h,inv){
+ if(p.t==='seq')return inv?p.low<=1:p.high>=11;
+ const mine=new Set(h),seen=new Set(S.seen||[]),un=[];for(let c=0;c<53;c++)if(!mine.has(c)&&!seen.has(c))un.push(c);
+ const uj=un.includes(JK);
+ if(p.low===13)return !(S.rules.s3&&un.includes(3));
+ const cnt=Array(13).fill(0);un.forEach(c=>{if(c!==JK)cnt[rk(c)]++});
+ for(let r=0;r<13;r++)if((inv?r<p.low:r>p.low)&&cnt[r]+(uj?1:0)>=p.n)return false;
+ return !(p.n===1&&uj);
+}
+function cpuTurn(pid){
+ const S=st,h=S.hands[pid],opp=actList().filter(x=>x!==pid).map(x=>S.hands[x].length),oppMin=opp.length?Math.min(...opp):9;
+ const mult=h.length>7&&oppMin>4?1.4:1;let best=null,bs=-1e9;
+ for(const m of cpuMoves(h,S)){
+  const {cards,p}=m,rest=h.filter(c=>!cards.includes(c));
+  const nRev=S.rev!==(S.rules.rev&&p.t==='set'&&p.n>=4);let sc;
+  if(isFoul(p,cards,S,h.length))sc=-500;
+  else if(!rest.length)sc=1000;
+  else{
+   sc=evalHand(rest,nRev,S,mult)+cards.length*1.5;
+   const has=r=>p.low!==13&&p.low<=r&&r<=p.high;
+   const cut=(S.rules.e8&&has(5))||(S.rules.s3&&S.field&&S.field.low===13&&cards[0]===3);
+   const nBack=S.back||(S.rules.j11&&p.t==='set'&&p.low===8);
+   const top=cut||isTop(p,S,h,nRev!==nBack);
+   if(top)sc+=rest.length<=3?14:9;
+   if(p.t==='set'&&p.low<13){if((p.low===4&&S.rules.s7)||(p.low===7&&S.rules.t10))sc+=Math.min(p.n,rest.length)*6;if(p.low===9&&S.rules.q12)sc+=3;
+    sc-=(nRev?12-p.low:p.low)*0.4}
+   if(oppMin===1&&p.n===1&&!top)sc-=15;
+  }
+  if(sc>bs){bs=sc;best=m}
+ }
+ if(S.field&&(!best||evalHand(h,S.rev,S,mult)+2-(oppMin<=2?10:0)>=bs))return null;
+ return best&&best.cards;
+}
+function cpuWeak(h,n,S){
+ const g=grp(h),sv=c=>S.rev?12-rk(c):rk(c);
+ const keep=c=>c===JK?999:sv(c)*2+(g[rk(c)].length>1?8:0)+(S.rules.e8&&rk(c)===5?15:0);
+ return h.slice().sort((a,b)=>keep(a)-keep(b)).slice(0,n);
+}
+function cpuBomb(pid,n){
+ const h=st.hands[pid],mine=new Set(h.map(rk)),seen=new Set(st.seen),cnt=Array(13).fill(0);
+ for(let c=0;c<52;c++)if(!h.includes(c)&&!seen.has(c))cnt[rk(c)]++;
+ return [...Array(13).keys()].filter(r=>!mine.has(r)&&cnt[r]).sort((a,b)=>(st.rev?a-b:b-a)).slice(0,n);
+}
+function cpuAct(pid){
+ if(st.phase==='xchg'){const q=st.xq.find(x=>x.id===pid);if(q)doPick(pid,cpuWeak(st.hands[pid],q.n,st));return}
+ const P=st.pend;
+ if(P){if(P.id!==pid)return;if(P.k==='bomb')return doPick(pid,[],cpuBomb(pid,P.n));
+  return doPick(pid,P.k==='give7'?cpuWeak(st.hands[pid],P.n,st):cpuWeak(st.hands[pid],P.n,st).filter(c=>c!==JK&&(st.rev?12-rk(c):rk(c))<9));}
+ if(st.turn!==pid)return;
+ const n0=st.hands[pid].length,rv0=st.rev,d0=st.done.length,c=cpuTurn(pid);
+ if(c)doPlay(pid,c);else doPass(pid);
+ if(st.turn===pid&&!st.pend&&st.phase==='play'&&st.hands[pid].length&&st.field&&st.field.by!==pid)doPass(pid);
+ if(st.turn===pid&&!st.field&&!st.pend&&st.phase==='play'&&st.hands[pid].length===n0){const h=st.hands[pid];doPlay(pid,[h[0]])}
+}
+let cpuT=null;
+function cpuTick(){
+ clearTimeout(cpuT);if(!isHost()||!st||st.phase==='lobby'||st.phase==='end')return;
+ if(!actorIds().some(isCpu))return;
+ cpuT=setTimeout(()=>{const id=actorIds().find(isCpu);if(!id||!isHost())return;cpuAct(id);commit()},st.phase==='xchg'?700:950);
+}
+function handle(a,fromId){
+ if(!st||!a||typeof a!=='object')return;
+ const pid=fromId,host=pid===st.host;
+ const nm=String(a.name||'').slice(0,10).trim()||'ゲスト';
+ switch(a.a){
+  case'hello':{
+   const p=st.players.find(p=>p.id===pid);
+   if(p){if(p.name!==nm){p.name=nm}}
+   else if(a.join&&st.phase==='lobby'&&st.players.length<6){st.players.push({id:pid,name:nm});sys(`${nm} が入室しました`)}
+   if(a.h)sendHist(pid);break}
+  case'play':doPlay(pid,a.cards);break;
+  case'pass':doPass(pid);break;
+  case'pick':doPick(pid,a.cards,a.ranks);break;
+  case'rule':if(host&&st.phase==='lobby'&&a.k in st.rules)st.rules[a.k]=!st.rules[a.k];break;
+  case'addcpu':if(host&&st.phase==='lobby'&&st.players.length<6){let k=1;while(st.players.some(p=>p.id==='cpu-'+k))k++;st.players.push({id:'cpu-'+k,name:'CPU'+k});st.rank=null}break;
+  case'kick':if(host&&st.phase==='lobby'&&a.who!==st.host){st.players=st.players.filter(p=>p.id!==a.who);st.rank=null}break;
+  case'start':if(host&&(st.phase==='lobby'||st.phase==='end')&&st.players.length>=2)startRound();break;
+  case'lobby':if(host){st.phase='lobby';st.turn=null;st.pend=null}break;
+  case'auto':if(host)autoAct(a.who);break;
+  default:return;
+ }
+ commit();
+}
+function commit(){
+ updTimer();st.v++;ls('dfg-h-'+code,st);broadcast();
+ const out=sysOut;sysOut=[];
+ out.forEach(t=>{if(R)R.emit('chat',{sys:1,t}).catch(()=>{});else{addLog({sys:1,t});toast(t)}});
+ render();cpuTick();
+}
+function broadcast(){if(R&&isHost())R.emit('st',{...st,tl:st.dl?st.dl-Date.now():null}).catch(()=>{})}
+const LIMIT=60000;let dlLocal=null;
+function updTimer(){
+ const ids=actorIds(),live=(st.phase==='play'||st.phase==='xchg')&&ids.length;
+ const key=live?[st.phase,ids.join(','),st.pend?st.pend.k:'',Object.values(st.hands).reduce((a,h)=>a+h.length,0),(st.pile||[]).length].join('|'):'';
+ if(key!==st.tkey){st.tkey=key;st.dl=live?Date.now()+LIMIT:null}
+ dlLocal=st.dl;
+}
+setInterval(()=>{
+ if(isHost()&&st&&st.dl&&(st.phase==='play'||st.phase==='xchg')&&Date.now()>st.dl){
+  const ids=actorIds().filter(id=>!isCpu(id));
+  if(ids.length){ids.forEach(id=>{sys(`${pname(id)} は時間切れ！自動で進めます`);cpuAct(id)});st.tkey='';commit()}
+ }
+ tick();
+},500);
+function tick(){
+ const el=document.getElementById('cdown');if(!el)return;
+ const left=dlLocal?Math.max(0,dlLocal-Date.now()):LIMIT,sec=Math.ceil(left/1000);
+ el.querySelector('b').textContent=sec;el.querySelector('s').style.width=(left/LIMIT*100)+'%';el.classList.toggle('warn',sec<=10);
+}
+function sendHist(to){
+ if(!R)return;let m=log.slice(-30);
+ while(m.length&&JSON.stringify({to,m}).length>3600)m=m.slice(1);
+ R.emit('hist',{to,m}).catch(()=>{});
+}
+
+/* ---------- networking ---------- */
+const inviteURL=()=>location.origin+location.pathname+'#r-'+code;
+/* ---------- PeerJS network (host relays to everyone) ---------- */
+function makeNet(){return{join(name,opt){return new Promise(res=>{
+ const H={},PH=[],pres=new Map(),conns=new Map(),asHost=!!(opt&&opt.host),hostId='daifugo-jp-v1-'+name;
+ let myP={},myId=null,peer=null,hostConn=null,lastIds=new Set(),done=false;
+ const ok=()=>{if(!done){done=true;res(api)}};
+ const deliver=(topic,m)=>(H[topic]||[]).forEach(f=>{try{f(m)}catch(e){console.error(e)}});
+ const list=()=>{const a=[...pres.entries()].map(([p,pr])=>({peer:p,presence:pr||{},isMe:p===myId,sameTab:p===myId,kind:'viewer',guest:false}));if(myId&&!pres.has(myId))a.push({peer:myId,presence:myP,isMe:true,sameTab:true,kind:'viewer',guest:false});return a};
+ const firePeers=()=>{const a=list(),ids=new Set(a.map(x=>x.peer)),joined=a.filter(x=>!lastIds.has(x.peer)),left=[...lastIds].filter(i=>!ids.has(i)).map(peer=>({peer}));lastIds=ids;PH.forEach(f=>{try{f({peers:a,joined,left,updated:[]})}catch(e){console.error(e)}})};
+ const sendAll=(m,except)=>conns.forEach((c,id)=>{if(id!==except&&c.open){try{c.send(m)}catch(e){}}});
+ const bcastPeers=()=>{if(myId)pres.set(myId,myP);sendAll({k:'peers',list:[...pres.entries()]});firePeers()};
+ function startHost(){
+  peer=new Peer(hostId,{debug:0});
+  peer.on('open',id=>{myId=id;pres.set(id,myP);firePeers();ok()});
+  peer.on('connection',c=>{
+   c.on('open',()=>{conns.set(c.peer,c);try{c.send({k:'peers',list:[...pres.entries()]})}catch(e){}});
+   c.on('data',d=>{if(!d||typeof d!=='object')return;
+    if(d.k==='e'&&typeof d.topic==='string'){deliver(d.topic,{topic:d.topic,data:d.data,peer:c.peer,isMe:false,sameTab:false});sendAll({k:'e',topic:d.topic,data:d.data,from:c.peer},c.peer)}
+    else if(d.k==='p'){pres.set(c.peer,d.p&&typeof d.p==='object'?d.p:{});bcastPeers()}});
+   const gone=()=>{if(conns.get(c.peer)===c){conns.delete(c.peer);pres.delete(c.peer);bcastPeers()}};
+   c.on('close',gone);c.on('error',gone)});
+  peer.on('error',e=>{if(e.type==='unavailable-id'){try{peer.destroy()}catch(x){}setTimeout(startHost,3000)}});
+  peer.on('disconnected',()=>{try{if(!peer.destroyed)peer.reconnect()}catch(e){}});
+ }
+ function connect(){
+  if(!peer||!peer.open||(hostConn&&hostConn.open))return;
+  const c=peer.connect(hostId,{reliable:true,serialization:'json'});hostConn=c;
+  c.on('open',()=>{try{c.send({k:'p',p:myP})}catch(e){}});
+  c.on('data',d=>{if(!d||typeof d!=='object')return;
+   if(d.k==='e'&&typeof d.topic==='string')deliver(d.topic,{topic:d.topic,data:d.data,peer:typeof d.from==='string'?d.from:hostId,isMe:false,sameTab:false});
+   else if(d.k==='peers'&&Array.isArray(d.list)){pres.clear();d.list.forEach(x=>{if(Array.isArray(x)&&typeof x[0]==='string')pres.set(x[0],x[1]||{})});pres.set(myId,myP);firePeers()}});
+  c.on('close',()=>{if(hostConn===c){hostConn=null;pres.clear();firePeers()}});
+ }
+ function startGuest(){
+  peer=new Peer({debug:0});
+  peer.on('open',id=>{myId=id;firePeers();ok();connect()});
+  peer.on('error',()=>{});
+  peer.on('disconnected',()=>{try{if(!peer.destroyed)peer.reconnect()}catch(e){}});
+  setInterval(connect,4000);
+ }
+ const api={
+  emit:async(topic,data)=>{const copy=JSON.parse(JSON.stringify(data===undefined?null:data));
+   setTimeout(()=>deliver(topic,{topic,data:copy,peer:myId,isMe:true,sameTab:true}),0);
+   if(asHost)sendAll({k:'e',topic,data:copy,from:myId});else if(hostConn&&hostConn.open)hostConn.send({k:'e',topic,data:copy})},
+  on:(t,f)=>{(H[t]=H[t]||[]).push(f);return()=>{H[t]=(H[t]||[]).filter(x=>x!==f)}},
+  presence:async p=>{myP={...myP,...p};if(myId)pres.set(myId,myP);if(asHost)bcastPeers();else{if(hostConn&&hostConn.open)hostConn.send({k:'p',p:myP});firePeers()}},
+  peers:()=>list(),
+  onPeers:f=>{PH.push(f);setTimeout(()=>f({peers:list(),joined:list(),left:[],updated:[]}),0);return()=>{}},
+  connected:()=>asHost?!!myId:!!(hostConn&&hostConn.open)
+ };
+ asHost?startHost():startGuest();
+ setTimeout(ok,8000);
+})}}}
+
+function send(a){
+ a.name=me.name;
+ if(isHost()){handle(a,me.id);return}
+ if(!R){flash('接続していません');return}
+ R.emit('act',{...a,id:me.id}).catch(()=>flash('送信できませんでした'));
+}
+const peerId=peer=>{const p=R&&R.peers().find(x=>x.peer===peer);return p&&p.presence&&typeof p.presence.id==='string'?p.presence.id:null};
+const onlineIds=()=>{const s=new Set((R?R.peers():[]).map(p=>p.presence&&p.presence.id).filter(Boolean));(st?st.players:[]).forEach(p=>{if(isCpu(p.id))s.add(p.id)});s.add(me.id);return s};
+async function enterRoom(c){
+ code=c;try{location.hash='r-'+c}catch(e){}
+ $('#codeL').textContent='部屋 '+c;
+ const saved=ls('dfg-h-'+c);
+ if(saved&&saved.host===me.id){st=saved;if(st.dl)st.dl=Date.now()+LIMIT;dlLocal=st.dl}
+ show();cpuTick();
+ if(!ROOM){if(roomDone&&!isHost())flash('通信の準備ができませんでした。ページを読み込み直してください');return}
+ try{R=await ROOM.join('dfg-'+c,{host:isHost()})}catch(e){flash('部屋に接続できませんでした');R=null;render();return}
+ R.presence({id:me.id,name:me.name}).catch(()=>{});
+ R.on('st',m=>{
+  if(m.sameTab)return;const s=m.data;if(!s||typeof s!=='object'||!Array.isArray(s.players))return;
+  const sid=peerId(m.peer);
+  if(s.host===me.id)return;
+  if(st&&st.host!==s.host&&sid!==s.host)return;
+  if(sid&&sid!==s.host)return;
+  if(st&&st.host===s.host&&s.v<lastV&&s.round===st.round)return;
+  lastV=s.v;st=s;dlLocal=typeof s.tl==='number'?Date.now()+Math.min(s.tl,LIMIT):null;render();
+ });
+ R.on('act',m=>{if(!isHost())return;const a=m.data;if(!a||typeof a.id!=='string')return;const sid=peerId(m.peer);if(sid&&sid!==a.id)return;handle(a,a.id)});
+ R.on('chat',m=>{const d=m.data;if(!d||typeof d.t!=='string')return;
+  if(d.sys){const sid=m.sameTab?me.id:peerId(m.peer);if(!st||sid!==st.host)return;addLog({sys:1,t:d.t.slice(0,300)});toast(d.t)}
+  else{if(typeof d.id!=='string')return;const sid=m.sameTab?me.id:peerId(m.peer);if(sid&&sid!==d.id&&!(isCpu(d.id)&&st&&sid===st.host))return;say(d.id,String(d.name||'？').slice(0,10),d.t.slice(0,60))}
+ });
+ R.on('hist',m=>{const d=m.data;if(!d||d.to!==me.id||!Array.isArray(d.m)||isHost())return;if(st&&peerId(m.peer)&&peerId(m.peer)!==st.host)return;
+  log=d.m.filter(x=>x&&typeof x.t==='string').map(x=>x.sys?{sys:1,t:String(x.t).slice(0,300)}:{n:String(x.n||'？').slice(0,10),t:String(x.t).slice(0,200)});renderLog()});
+ R.onPeers(ch=>{if(isHost()&&ch.joined.length)broadcast();render()});
+ if(isHost())broadcast();
+ hello();render();cpuTick();
+}
+function hello(){if(R&&!isHost())R.emit('act',{a:'hello',join:true,h:!log.length,id:me.id,name:me.name}).catch(()=>{})}
+setInterval(()=>{
+ if(!R)return;
+ if(isHost()){broadcast();return}
+ if(!st||(st.phase==='lobby'&&!st.players.some(p=>p.id===me.id)&&st.players.length<6))hello();
+},3000);
+
+/* ---------- chat ---------- */
+function addLog(x){log.push(x);if(log.length>200)log.shift();if(!chatOpen&&!x.sys){unread++}renderLog()}
+const bubs={};
+function say(id,n,t){addLog({n,t});const until=Date.now()+4500;bubs[id]={t,until};render();setTimeout(()=>{if(bubs[id]&&bubs[id].until<=Date.now()){delete bubs[id];render()}},4600)}
+const bub=(id,up)=>bubs[id]?`<div class="bub${up?' up':''}">${esc(bubs[id].t)}</div>`:'';
+const QUICK=['よろしく！','ナイス！','やられた〜','はやく〜','強すぎ','ごめん！','ありがとう','もう1回！'];
+function renderLog(){
+ const el=$('#log'),bottom=el.scrollHeight-el.scrollTop-el.clientHeight<40;
+ const chats=log.filter(x=>!x.sys);el.innerHTML=chats.length?'':'<div class="note">まだチャットはありません</div>';el.innerHTML+=chats.map(x=>x.sys?'':`<div class="u"><b>${esc(x.n)}</b>${esc(x.t)}</div>`).join('');
+ if(bottom)el.scrollTop=el.scrollHeight;
+ const u=$('#unread');u.textContent=unread;u.style.display=unread?'block':'none';
+}
+function talk(t){t=t.trim().slice(0,60);if(!t)return;$('#chatIn').value='';$('#quick').hidden=true;
+ if(!R){say(me.id,me.name,t);return}
+ R.emit('chat',{id:me.id,name:me.name,t}).catch(()=>flash('送信できませんでした'))}
+$('#quick').innerHTML=QUICK.map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('');
+$('#chatF').addEventListener('submit',e=>{e.preventDefault();talk($('#chatIn').value)});
+$('#chatF').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b){e.stopPropagation();talk(b.dataset.q)}});
+$('#qBtn').addEventListener('click',e=>{e.stopPropagation();const q=$('#quick');q.hidden=!q.hidden});
+$('#chatBtn').addEventListener('click',()=>{$('#quick').hidden=true;chatOpen=!chatOpen;unread=0;$('#chat').classList.toggle('open',chatOpen);renderLog();if(chatOpen){const l=$('#log');l.scrollTop=l.scrollHeight}});
+$('#chatX').addEventListener('click',()=>{chatOpen=false;$('#chat').classList.remove('open')});
+
+const POPS=[['革命返し','革命返し！'],['革命','革命！'],['しばり','しばり！'],['8切り','8切り！'],['11バック','イレブンバック！'],['スペ3返し','スペ3返し！'],['5スキップ','スキップ！'],['9リバース','リバース！'],['12ボンバー','ボンバー！'],['都落ち','都落ち！'],['7渡し','7渡し！'],['10捨て','10捨て！'],['禁止あがり','反則！'],['が上がり','あがり！']];
+let tt;function toast(t){const pp=POPS.find(([k])=>t.includes(k));if(pp){const e=$('#pop');e.textContent=pp[1];e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2600)}
+function flash(t){toast(t);$('#homeNote').textContent=t}
+
+/* ---------- render ---------- */
+function show(){
+ const inRoom=!!code;
+ $('#home').classList.toggle('on',!inRoom);
+ $('#chatBtn').hidden=!inRoom;$('#chatF').hidden=!inRoom;
+ render();
+}
+let lastMv=null,prevPass=new Set();
+function flyMoves(){
+ if(!st)return;const k=st.mv?st.mv.k:0;
+ if(lastMv===null||k<=lastMv){lastMv=k;return}
+ lastMv=k;
+ const rectOf=id=>{const el=id===me.id?$('#hand'):[...document.querySelectorAll('.op[data-id]')].find(e=>e.dataset.id===id);return el?el.getBoundingClientRect():null};
+ const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ st.mv.a.forEach((m,j)=>{const a=rectOf(m.f),b=rectOf(m.t);if(!a||!b||rm)return;
+  const faces=m.t===me.id?(((st.recv||{})[me.id])||[]):(m.f===me.id&&Array.isArray(m.c)?m.c:[]);
+  const n=Math.min(+m.n||0,4);
+  for(let i=0;i<n;i++){
+   const w=document.createElement('div');w.className='fly';
+   w.innerHTML=Number.isInteger(faces[i])?cardHTML(faces[i]):'<div class="cd bk"></div>';
+   const off=(i-(n-1)/2)*18,x0=a.left+a.width/2-23+off,y0=a.top+a.height/2-33,x1=b.left+b.width/2-23+off,y1=b.top+b.height/2-33,d=j*500+i*140;
+   w.style.transform=`translate(${x0}px,${y0}px) scale(.5)`;document.body.appendChild(w);
+   setTimeout(()=>{w.classList.add('go');w.style.transform=`translate(${(x0+x1)/2}px,${Math.max(70,(y0+y1)/2-40)}px) scale(1.15) rotate(${off/2}deg)`},40+d);
+   setTimeout(()=>{w.style.transform=`translate(${x1}px,${y1}px) scale(.9) rotate(${off}deg)`},420+d);
+   setTimeout(()=>{w.style.opacity=0},900+d);setTimeout(()=>w.remove(),1200+d);
+  }
+ });
+}
+function render(){
+ if(!code)return;
+ const game=st&&st.phase!=='lobby';
+ document.body.classList.toggle('rev',!!(game&&st.rev&&st.phase==='play'));
+ $('#lobby').classList.toggle('on',!game);$('#game').classList.toggle('on',!!game);
+ if(!game)renderLobby();else{renderGame();flyMoves()}
+}
+function renderLobby(){
+ const el=$('#lobby');
+ if(!st){el.innerHTML=`<div class="lob"><h2>部屋 ${esc(code)} に接続中…</h2><p class="note">ホスト（部屋を作った人）がこの部屋を開いていると、数秒で入れます。ずっとこのままなら、ホストに画面を開いてもらってください。</p></div>`;return}
+ const on=onlineIds(),host=isHost(),inP=st.players.some(p=>p.id===me.id);
+ el.innerHTML=`<div class="lob">
+  <div class="box"><div class="note">部屋コード</div><div class="big">${esc(code)}</div>
+   <div class="row"><button class="pri" id="copyLink">招待リンクをコピー</button>${navigator.share?'<button id="shareLink">LINEなどで送る</button>':''}</div><p class="note">このリンクを送ると、友達は登録なしでこの部屋に入れます。部屋を作った人（ホスト）が画面を開いている間だけ遊べます。</p></div>
+  <div class="box"><h2 style="font-size:22px">プレイヤー ${st.players.length}/6</h2>
+   ${st.players.map(p=>`<div class="pl"><span class="dot" style="background:${pcol(p.id)}"></span><span class="nm">${esc(p.name)}</span>${p.id===st.host?'<span class="tag h">ホスト</span>':''}${p.id===me.id?'<span class="tag">あなた</span>':''}${isCpu(p.id)?'<span class="tag">CPU・強</span>':''}${R&&!on.has(p.id)?'<span class="tag off">オフライン</span>':''}${host&&p.id!==st.host?`<button data-kick="${esc(p.id)}" style="min-height:36px">外す</button>`:''}${bub(p.id)}</div>`).join('')}
+   ${host&&st.players.length<6?'<button id="addCpu">＋ CPUを追加（強め）</button>':''}
+   ${!inP?`<p class="note">${st.players.length>=6?'満員です。観戦できます。':'参加リクエスト中…'}</p>`:''}
+  </div>
+  <div class="box"><h2 style="font-size:22px">ルール</h2>${host?'':'<p class="note">ルールはホストが設定します</p>'}
+   <div class="rules">${RULES.map(([k,l])=>`<button class="rule ${st.rules[k]?'on':''}" data-rule="${k}" ${host?'':'disabled'}><span>${l}</span><span>${st.rules[k]?'ON':'OFF'}</span></button>`).join('')}</div>
+   <p class="note">ジョーカー1枚。初回は♦3を持つ人から、2回目以降は大貧民から。カード交換は大富豪⇄大貧民2枚、富豪⇄貧民1枚。</p></div>
+  ${host?`<button class="pri" id="startBtn" ${st.players.length<2?'disabled':''}>ゲーム開始（${st.players.length}人）</button>`:`<p class="note" style="text-align:center">ホストの開始を待っています…</p>`}
+ </div>`;
+}
+function actorIds(){if(!st)return[];if(st.phase==='xchg')return st.xq.map(x=>x.id);if(st.pend)return[st.pend.id];return st.turn?[st.turn]:[]}
+function renderGame(){
+ const on=onlineIds(),host=isHost(),o=st.order,mi=o.indexOf(me.id),acts=actorIds();
+ const rot=mi<0?o:[...o.slice(mi+1),...o.slice(0,mi)];
+ $('#opps').innerHTML=rot.map(id=>{
+  const n=(st.hands[id]||[]).length,dn=st.done.indexOf(id),bt=st.bottom.includes(id);
+  const s=dn>=0?`<span class="tag h">${dn+1}位上がり</span>`:bt?'<span class="tag off">最下位</span>':'';const ps=(st.passed||[]).includes(id)&&st.phase==='play'&&!st.pend&&st.turn!==id;
+  return `<div data-id="${esc(id)}" class="op ${acts.includes(id)&&st.phase!=='end'?'turn':''} ${ps?'passed':''}" style="--pc:${pcol(id)}"><div class="n">${esc(pname(id))}</div><div class="c"><span class="back"></span><span class="cnt">${n}</span>${st.titles[id]?`<span class="tag">${esc(st.titles[id])}</span>`:''}${s}${R&&!on.has(id)?'<span class="tag off">オフ</span>':''}${acts.includes(id)&&st.phase!=='end'?'<span class="think">考え中<i>.</i><i>.</i><i>.</i></span>':''}</div>${ps?`<span class="pass${prevPass.has(id)?'':' new'}">PASS</span>`:''}${bub(id)}</div>`}).join('');
+ const tags=[];
+ if(st.rev)tags.push('<span class="tag rv">革命中</span>');
+ if(st.back)tags.push('<span class="tag bk">イレブンバック中</span>');
+ if(st.lock)tags.push(`<span class="tag lk">しばり中 ${st.lock.map(s=>SU[s]).join('')}</span>`);
+ if(st.dir<0)tags.push('<span class="tag">逆回り</span>');
+ tags.push(`<span class="tag">第${st.round}ラウンド</span>`);
+ $('#stat').innerHTML=tags.join('');
+ const f=st.field;
+ if(st.phase==='end'){
+  $('#fcards').innerHTML=`<div class="res">${st.rank.map((id,i)=>`<div><span>${i+1}位 ${esc(pname(id))}</span><span>${esc(st.titles[id])}</span></div>`).join('')}</div>`;
+  $('#fby').textContent=host?'':'ホストが次のラウンドを始めるのを待っています';
+ }else{
+  const pile=(st.pile&&st.pile.length?st.pile:f?[{c:f.cards,by:f.by}]:[]),L=pile.length;
+  $('#fcards').innerHTML=L?`<div class="pile" style="padding-top:${L>1?56+(L-2)*14:0}px">${pile.map((x,i)=>{const k=L-1-i,y=k?-(56+(k-1)*14):0,r=k?((i%2?1:-1)*(3+k*2)):0;
+   return `<div class="ly${k?' old':''}" style="transform:translateY(${y}px) rotate(${r}deg);z-index:${i}">${x.c.map(c=>cardHTML(c,'L')).join('')}</div>`}).join('')}</div>`:'';
+  $('#fby').textContent=f?`${pname(f.by)} が出しました`:(st.phase==='xchg'?'カード交換中':'場は空です');
+ }
+ const myH=sortH(st.hands[me.id]||[]);
+ [...sel].forEach(c=>{if(!myH.includes(c))sel.delete(c)});
+ const mine=acts.includes(me.id)&&st.phase!=='end';
+ let pr='',btns='',extra='';
+ const P=st.pend;
+ if(!st.hands[me.id])pr='観戦中';
+ else if(st.phase==='end')pr='ラウンド終了';
+ else if(st.phase==='xchg'){const q=st.xq.find(x=>x.id===me.id);
+  if(q){pr=`${pname(q.to)} に渡すカードを${q.n}枚選んでください`;btns=`<button class="pri" data-act="pick" ${sel.size===q.n?'':'disabled'}>${q.n}枚渡す</button>`}
+  else pr='カード交換を待っています…'}
+ else if(P){
+  if(P.id===me.id){
+   if(P.k==='give7'){pr=`7渡し：${pname(P.to)} に渡すカードを${P.n}枚選んでください`;btns=`<button class="pri" data-act="pick" ${sel.size===P.n?'':'disabled'}>渡す</button>`}
+   if(P.k==='toss10'){pr=`10捨て：捨てるカードを${P.n}枚まで選んでください`;btns=`<button class="pri" data-act="pick" ${sel.size<=P.n?'':'disabled'}>${sel.size?sel.size+'枚捨てる':'捨てない'}</button>`}
+   if(P.k==='bomb'){pr=`12ボンバー：全員に捨てさせる数字を${P.n}つまで選んでください`;
+    extra=`<div class="ranks">${RK.map((r,i)=>`<button data-rk="${i}" class="${selR.has(i)?'on':''}">${r}</button>`).join('')}</div>`;
+    btns=`<button class="pri" data-act="bomb" ${selR.size<=P.n?'':'disabled'}>決定</button>`}
+  }else pr=`${pname(P.id)} が選んでいます…`}
+ else if(st.turn===me.id){
+  const cards=[...sel],p=cards.length?choose(cards,st):null,foul=p&&isFoul(p,cards,st,myH.length);
+  pr=f?'あなたの番です':'あなたの番です（親）';
+  btns=`<button class="pri" data-act="play" ${p?'':'disabled'}>${foul?'出す（禁止あがり→最下位）':'出す'}</button><button data-act="pass" ${f?'':'disabled'}>パス</button>`;
+ }else if(st.turn)pr=`${pname(st.turn)} の番`;
+ if(sel.size&&st.phase!=='end')btns+=`<button data-act="clr">選択解除</button>`;
+ if(host&&st.phase!=='end'){const off=acts.filter(id=>id!==me.id&&R&&!on.has(id));off.forEach(id=>btns+=`<button data-auto="${esc(id)}">${esc(pname(id))}を代行</button>`)}
+ if(host&&st.phase==='end')btns=`<button class="pri" data-act="start">次のラウンド</button><button data-act="lobby">ロビーへ（ルール変更）</button>`;
+ const pe=$('#prompt');pe.innerHTML=esc(pr)+bub(me.id,true);pe.classList.toggle('me',mine);
+ $('#extra').innerHTML=(mine?'<div class="cdown" id="cdown"><span>残り <b>60</b> 秒</span><i><s></s></i></div>':'')+extra;tick();
+ const got=(st.recv&&st.recv[me.id])||[],mp=(st.passed||[]).includes(me.id)&&st.phase==='play'&&st.turn!==me.id;
+ $('#hand').innerHTML=myH.map(c=>cardHTML(c,(sel.has(c)?'sel ':'')+(got.includes(c)?'got':''),true)).join('')+(mp?`<span class="pass${prevPass.has(me.id)?'':' new'}">PASS</span>`:'');
+ $('#hand').classList.toggle('turn',mine);
+ prevPass=new Set(st.phase==='play'?st.passed||[]:[]);
+ $('#acts').innerHTML=btns;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.c!==undefined&&t.closest('#hand')){const c=+t.dataset.c;sel.has(c)?sel.delete(c):sel.add(c);renderGame();return}
+ if(t.dataset.rk!==undefined){const r=+t.dataset.rk;selR.has(r)?selR.delete(r):selR.add(r);renderGame();return}
+ if(t.dataset.rule){send({a:'rule',k:t.dataset.rule});return}
+ if(t.dataset.kick){send({a:'kick',who:t.dataset.kick});return}
+ if(t.dataset.auto){send({a:'auto',who:t.dataset.auto});return}
+ if(t.id==='copyLink'){const u=inviteURL();(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('リンクをコピーしました')).catch(()=>{window.prompt('このリンクをコピーしてください',u)});return}
+ if(t.id==='shareLink'){navigator.share({title:'大富豪しよう！',text:'大富豪の部屋に招待します',url:inviteURL()}).catch(()=>{});return}
+ if(t.id==='addCpu'){send({a:'addcpu'});return}
+ if(t.id==='startBtn'){send({a:'start'});return}
+ const a=t.dataset.act;if(!a)return;
+ if(a==='clr'){sel.clear();renderGame();return}
+ if(a==='play'){send({a:'play',cards:[...sel]});sel.clear()}
+ else if(a==='pass'){send({a:'pass'});sel.clear()}
+ else if(a==='pick'){send({a:'pick',cards:[...sel]});sel.clear()}
+ else if(a==='bomb'){send({a:'pick',ranks:[...selR]});selR.clear()}
+ else send({a});
+ render();
+});
+const nameIn=$('#nameIn');nameIn.value=me.name||'';
+function needName(){const n=nameIn.value.trim().slice(0,10);if(!n){flash('先に名前を入れてください');nameIn.focus();return false}me.name=n;saveMe();return true}
+$('#createBtn').addEventListener('click',()=>{if(!needName())return;const c=rid(6);code=c;st=newState();ls('dfg-h-'+c,st);enterRoom(c)});
+$('#soloBtn').addEventListener('click',()=>{if(!needName())return;const c=rid(6);code=c;st=newState();for(let k=1;k<=3;k++)st.players.push({id:'cpu-'+k,name:'CPU'+k});ls('dfg-h-'+c,st);enterRoom(c)});
+$('#joinBtn').addEventListener('click',()=>{if(!needName())return;const c=$('#codeIn').value.trim().toLowerCase().replace(/[^a-z0-9]/g,'');if(c.length<4){flash('部屋コードを確認してください');return}enterRoom(c)});
+const fan=[52,47,1,35,48];
+$('#fan').innerHTML=fan.map((c,i)=>cardHTML(c,'L').replace('class="cd','style="transform:translateX(-50%) rotate('+((i-2)*14)+'deg)" class="cd')).join('');
+
+/* start */
+const hc=(location.hash.match(/^#r-([a-z0-9]{4,8})$/)||[])[1];
+if(hc){$('#codeIn').value=hc;$('#homeNote').textContent=`部屋 ${hc} に招待されています。名前を入れて「入る」を押してください。`;if(me.name){enterRoom(hc)}}
+window.addEventListener('hashchange',()=>{const m=location.hash.match(/^#r-([a-z0-9]{4,8})$/);if(m&&!code){$('#codeIn').value=m[1];if(me.name)enterRoom(m[1])}});
+Promise.resolve(window.Peer?makeNet():null).then(r=>{ROOM=r;roomDone=true;if(code&&!R)enterRoom(code)}).catch(()=>{roomDone=true;if(code)enterRoom(code)});
+}
+</script>
+</body>
+</html>
