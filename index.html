@@ -92,7 +92,7 @@ body.rev .field::after{content:"革命中";position:absolute;inset:0;display:gri
 .pop.on{animation:pop2 1.5s ease-out forwards}
 @keyframes pop2{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2)}15%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
 .field .by{color:var(--mut);font-size:13px;font-weight:700}
-.toast{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:var(--brn);color:#fff;font-weight:800;padding:6px 14px;border-radius:99px;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .3s;pointer-events:none;z-index:13}
+.toast{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#b48f82d9;color:#fff;font-weight:800;padding:6px 14px;border-radius:99px;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .3s;pointer-events:none;z-index:13}
 .toast.on{opacity:1}
 .prompt{text-align:center;font-weight:800;min-height:24px;color:var(--brn)}
 .prompt.me{color:var(--hot)}
@@ -114,6 +114,8 @@ body.rev .prompt{color:#5a2a4a}
 .cd.jk .m{font-size:22px;color:#e19c38}
 .cd.L{width:56px;height:80px}.cd.L .t{font-size:18px}.cd.L .m{font-size:30px}
 button.cd{padding:0;min-height:0}
+.cd.off{filter:brightness(.78) saturate(.4);opacity:.55;box-shadow:none}
+button.cd:disabled{cursor:default}
 .res{display:grid;gap:6px;width:min(100%,420px);padding:0 10px}
 .res div{display:flex;justify-content:space-between;background:var(--pan2);border-radius:12px;padding:6px 12px;font-weight:800;color:var(--brn)}
 #chat{display:none;flex-direction:column;position:fixed;top:60px;right:8px;width:min(340px,calc(100% - 16px));max-height:60dvh;border-radius:22px;z-index:30;background:var(--pan);box-shadow:0 10px 30px #8a554844}
@@ -215,7 +217,7 @@ const pname=id=>{const p=st&&st.players.find(p=>p.id===id);return p?p.name:'？'
 /* ---------- cards ---------- */
 const rk=c=>c>>2,su=c=>c&3;
 function cardHTML(c,cls='',btn=false){
- const tag=btn?'button':'div',at=btn?` data-c="${c}" aria-label="${c===JK?'ジョーカー':SU[su(c)]+RK[rk(c)]}"`:'';
+ const tag=btn?'button':'div',at=btn?` data-c="${c}"${/\boff\b/.test(cls)?' disabled':''} aria-label="${c===JK?'ジョーカー':SU[su(c)]+RK[rk(c)]}"`:'';
  if(c===JK)return `<${tag} class="cd jk ${cls}"${at}><span class="t">JOKER</span><span class="m">★</span></${tag}>`;
  const red=su(c)===1||su(c)===2;
  return `<${tag} class="cd ${red?'r':''} ${cls}"${at}><span class="t">${RK[rk(c)]}<br>${SU[su(c)]}</span><span class="m">${SU[su(c)]}</span></${tag}>`;
@@ -645,7 +647,7 @@ $('#chatBtn').addEventListener('click',()=>{$('#quick').hidden=true;chatOpen=!ch
 $('#chatX').addEventListener('click',()=>{chatOpen=false;$('#chat').classList.remove('open')});
 
 const POPS=[['革命返し','革命返し！'],['革命','革命！'],['しばり','しばり！'],['8切り','8切り！'],['11バック','イレブンバック！'],['スペ3返し','スペ3返し！'],['5スキップ','スキップ！'],['9リバース','リバース！'],['12ボンバー','ボンバー！'],['都落ち','都落ち！'],['7渡し','7渡し！'],['10捨て','10捨て！'],['禁止あがり','反則！'],['が上がり','あがり！']];
-let tt;function toast(t){const pp=POPS.find(([k])=>t.includes(k));if(pp){const e=$('#pop');e.textContent=pp[1];e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),1700)}
+let tt;function toast(t){const pp=POPS.find(([k])=>t.includes(k));if(pp){const e=$('#pop');e.textContent=pp[1];e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),1100)}
 function flash(t){toast(t);$('#homeNote').textContent=t}
 
 /* ---------- render ---------- */
@@ -755,7 +757,8 @@ function renderGame(){
  const pe=$('#prompt');pe.innerHTML=esc(pr)+bub(me.id,true);pe.classList.toggle('me',mine);
  $('#extra').innerHTML=(mine?'<div class="cdown" id="cdown"><span>残り <b>60</b> 秒</span><i><s></s></i></div>':'')+extra;tick();
  const got=(st.recv&&st.recv[me.id])||[],mp=(st.passed||[]).includes(me.id)&&st.phase==='play'&&st.turn!==me.id;
- $('#hand').innerHTML=myH.map(c=>cardHTML(c,(sel.has(c)?'sel ':'')+(got.includes(c)?'got':''),true)).join('')+(mp?`<span class="pass${prevPass.has(me.id)?'':' new'}">PASS</span>`:'');
+ let allow=null;if(st.phase==='play'&&!st.pend&&st.turn===me.id){const S=[...sel];allow=new Set();cpuMoves(myH,st).forEach(m=>{if(S.every(c=>m.cards.includes(c)))m.cards.forEach(c=>allow.add(c))})}
+ $('#hand').innerHTML=myH.map(c=>cardHTML(c,(sel.has(c)?'sel ':'')+(got.includes(c)?'got ':'')+(allow&&!allow.has(c)&&!sel.has(c)?'off':''),true)).join('')+(mp?`<span class="pass${prevPass.has(me.id)?'':' new'}">PASS</span>`:'');
  $('#hand').classList.toggle('turn',mine);
  prevPass=new Set(st.phase==='play'?st.passed||[]:[]);
  $('#acts').innerHTML=btns;
