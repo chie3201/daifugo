@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>つみっこ</title>
 <meta name="description" content="ブロックを横一列にそろえて消す、2人対戦の落ちものパズル。消した列で相手にせり上がりを送る。友達とリンクで対戦、CPUとも遊べる。">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -74,6 +74,7 @@ canvas.bd{display:block;border-radius:14px;box-shadow:var(--sh),0 0 0 2px var(--
 .toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#b48f82e6;color:#fff;font-weight:800;padding:6px 16px;border-radius:99px;opacity:0;transition:opacity .3s;z-index:40;pointer-events:none;white-space:nowrap}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+#play,#play *{touch-action:none}
 </style>
 </head>
 <body>
@@ -374,6 +375,10 @@ $('#shareLink').addEventListener('click',()=>{navigator.share({title:'つみっ�
 const hc=(location.hash.match(/^#r-([a-z0-9]{4,8})$/)||[])[1];
 if(hc){$('#codeIn').value=hc;$('#homeNote').textContent=`部屋 ${hc} に招待されています。名前を入れて「入る」を押してね。`}
 window.__ts={get G(){return G},get opG(){return opG},think,Game};
+
+let lastTouch=0;document.addEventListener('touchend',e=>{if(!e.target.closest('#play')||e.target.closest('#stopBtn'))return;const n=Date.now();if(n-lastTouch<350)e.preventDefault();lastTouch=n},{passive:false});
+document.addEventListener('dblclick',e=>{if(e.target.closest('#play'))e.preventDefault()},{passive:false});
+document.addEventListener('gesturestart',e=>e.preventDefault());
 }
 </script>
 </body>

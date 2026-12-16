@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ころまる</title>
 <meta name="description" content="同じ動物をくっつけると大きく育つ、ひとりで遊ぶ落としパズル。挑戦状リンクで友達とスコア勝負。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -51,6 +51,7 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
 .big{font-size:44px;font-weight:800;color:var(--hot);line-height:1.1;font-variant-numeric:tabular-nums}
 .toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#b48f82e6;color:#fff;font-weight:800;padding:6px 16px;border-radius:99px;opacity:0;transition:opacity .3s;z-index:40;pointer-events:none;white-space:nowrap}
 .toast.on{opacity:1}
+#play,#play *{touch-action:none}
 </style>
 </head>
 <body>
@@ -202,6 +203,10 @@ $('#quitBtn').addEventListener('click',goHome);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 addEventListener('hashchange',()=>{const c=parseChal();if(c&&!running){chal=c;homeUI()}});
 window.__km={get balls(){return balls},get score(){return score},set aim(v){aimX=v},drop,get over(){return over},get clock(){return clock}};
+
+let lastTouch=0;document.addEventListener('touchend',e=>{if(!e.target.closest('#play')||e.target.closest('#stopBtn'))return;const n=Date.now();if(n-lastTouch<350)e.preventDefault();lastTouch=n},{passive:false});
+document.addEventListener('dblclick',e=>{if(e.target.closest('#play'))e.preventDefault()},{passive:false});
+document.addEventListener('gesturestart',e=>e.preventDefault());
 }
 </script>
 </body>
