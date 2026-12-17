@@ -63,6 +63,7 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
 .rk .dt{font-size:11px;color:var(--mut);font-weight:400}
 .rk .th{width:36px;height:51px;border-radius:7px;object-fit:cover;flex:0 0 auto;box-shadow:0 1px 4px #8a554840;cursor:pointer;background:#e3f2d3}
 .rk .th0{width:36px;flex:0 0 auto}
+#sov{z-index:35}#sovU{width:100%;box-sizing:border-box;font-size:15px;padding:12px;border:2px solid #f0c9a8;border-radius:12px;background:#fffaf5;color:#6b4a3e;resize:none;height:84px;font-family:inherit;margin:4px 0 10px;user-select:text;-webkit-user-select:text}
 #iov{z-index:35}#iov img{width:100%;border-radius:14px;box-shadow:var(--sh);display:block}
 .ov h2{font-size:36px}
 .big{font-size:44px;font-weight:800;color:var(--hot);line-height:1.1;font-variant-numeric:tabular-nums}
@@ -123,6 +124,7 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
  <button class="pri" id="againBtn">もう一回</button>
  <button id="homeBtn">ホームへ</button>
 </div></div>
+<div class="ov" id="sov"><div class="box"><h2 id="sovT" style="font-size:22px">挑戦状のURL</h2><p class="note">下のURLをコピーして、LINEなどで友達に送ってね。</p><textarea id="sovU" readonly></textarea><button class="hot" id="sovC">URLをコピー</button><button id="sovS">ほかのアプリで送る</button><button id="sovX">とじる</button></div></div>
 <div class="ov" id="iov"><div class="box"><h2 id="iovT" style="font-size:24px"></h2><p class="note" id="iovD"></p><img id="iovI" alt="最後の画面"><button id="iovX">とじる</button></div></div>
 <div class="ov" id="rov"><div class="box"><div class="rk" id="rk2"></div><button id="rkClose">とじる</button></div></div>
 <div class="toast" id="toast"></div>
@@ -354,10 +356,14 @@ function gameOver(){over=true;running=false;const nb=score>best;if(nb){best=scor
   else{$('#ovT').textContent='おしまい！';$('#ovC').hidden=true;$('#shareBtn').textContent='友達に挑戦状を送る'}
   $('#ov').classList.add('on')},600)}
 function shareURL(){return location.origin+location.pathname+'#c='+seed+'.'+score+'.'+encodeURIComponent(me.name||'友達')}
-$('#shareBtn').addEventListener('click',()=>{const u=shareURL();
- const t=chal?`ころまる ${chal.name}さん${chal.score}点に${score}点で${score>chal.score?'勝ったよ！':'挑戦したよ！'}同じ順番で遊べるよ`:`ころまるで${score}点とったよ！同じ順番で遊べるから、この記録に挑戦してね`;
- if(navigator.share)navigator.share({title:'ころまる',text:t,url:u}).catch(()=>{});
- else(navigator.clipboard?navigator.clipboard.writeText(t+' '+u):Promise.reject()).then(()=>toast('リンクをコピーしました')).catch(()=>window.prompt('このリンクを送ってね',u))});
+function shareText(){return chal?`ころまる ${chal.name}さん${chal.score}点に${score}点で${score>chal.score?'勝ったよ！':'挑戦したよ！'}同じ順番で遊べるよ`:`ころまるで${score}点とったよ！同じ順番で遊べるから、この記録に挑戦してね`}
+$('#shareBtn').addEventListener('click',()=>{$('#sovU').value=shareURL();$('#sovT').textContent=chal?'結果のURL':'挑戦状のURL';$('#sovC').textContent='URLをコピー';$('#sovS').hidden=!navigator.share;$('#sov').classList.add('on')});
+function copyTxt(u){const ta=$('#sovU');const fb=()=>{ta.focus();ta.select();ta.setSelectionRange(0,u.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}return ok?Promise.resolve():Promise.reject()};
+ return (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(u).catch(fb):fb())}
+$('#sovC').addEventListener('click',()=>{const u=$('#sovU').value;copyTxt(u).then(()=>{$('#sovC').textContent='コピーしました！';toast('URLをコピーしました')}).catch(()=>{$('#sovU').select();toast('URLを長押ししてコピーしてね')})});
+$('#sovU').addEventListener('focus',()=>$('#sovU').select());
+$('#sovS').addEventListener('click',()=>{navigator.share({title:'ころまる',text:shareText(),url:$('#sovU').value}).catch(()=>{})});
+$('#sovX').addEventListener('click',()=>$('#sov').classList.remove('on'));
 $('#againBtn').addEventListener('click',newGame);
 function goHome(){running=false;over=false;paused=false;$('#ov').classList.remove('on');$('#pov').classList.remove('on');homeUI();show('home')}
 $('#homeBtn').addEventListener('click',()=>{chal=null;try{history.replaceState(null,'',location.pathname)}catch(e){}goHome()});
@@ -377,7 +383,7 @@ document.addEventListener('dblclick',e=>{if(e.target.closest('#play'))e.preventD
 document.addEventListener('gesturestart',e=>e.preventDefault());
 }
 </script>
-<div class="hlp" id="hlp" role="dialog" aria-label="ころまるのあそびかた"><div class="in"><div class="hd"><h2>ころまるのあそびかた</h2><button id="helpX">とじる</button></div><div class="hc"><h3>きほん</h3><ul><li>画面を指でなぞって落とす場所を決め、指をはなすと動物が落ちます。</li><li>同じ動物どうしがくっつくと、ひとつ大きな動物に育ちます。</li><li>点線より上にはみ出したままになると、おしまいです。</li></ul></div><div class="hc"><h3>育つ順番と点数</h3><p style="font-size:20px;line-height:1.6">🐣›🐥›🐭›🐹›🐰›🐱›🐶›🐨›🐼›🐻›🐳</p><ul><li>大きい動物ができるほど、たくさん点がもらえます（🐥＝3点 … 🐳＝66点）。</li><li>🐳どうしをくっつけると、2匹とも消えて100点！</li></ul></div><div class="hc"><h3>友達とスコア勝負</h3><ul><li>終わったら「友達に挑戦状を送る」でリンクを送ります。</li><li>友達は、あなたと同じ順番で落ちてくる動物でスコアに挑戦できます。</li><li>終わると勝ち負けが出て、「結果を送る」で返事ができます。</li></ul></div><div class="hc"><h3>ランキング</h3><ul><li><b>じぶん</b>：この端末でとったスコアのトップ10。</li><li><b>友達</b>：届いた挑戦状や結果のリンクを開くと、その人のスコアが入ります。</li><li>記録はそれぞれのスマホの中に保存されます。</li></ul></div><div class="hc"><h3>そのほか</h3><ul><li>右上の「ストップ」で一時停止できます。アプリを閉じたときも自動で止まります。</li></ul></div><button onclick="document.getElementById('hlp').classList.remove('on')">とじる</button></div></div>
+<div class="hlp" id="hlp" role="dialog" aria-label="ころまるのあそびかた"><div class="in"><div class="hd"><h2>ころまるのあそびかた</h2><button id="helpX">とじる</button></div><div class="hc"><h3>きほん</h3><ul><li>画面を指でなぞって落とす場所を決め、指をはなすと動物が落ちます。</li><li>同じ動物どうしがくっつくと、ひとつ大きな動物に育ちます。</li><li>点線より上にはみ出したままになると、おしまいです。</li></ul></div><div class="hc"><h3>育つ順番と点数</h3><p style="font-size:20px;line-height:1.6">🐣›🐥›🐭›🐹›🐰›🐱›🐶›🐨›🐼›🐻›🐳</p><ul><li>大きい動物ができるほど、たくさん点がもらえます（🐥＝3点 … 🐳＝66点）。</li><li>🐳どうしをくっつけると、2匹とも消えて100点！</li></ul></div><div class="hc"><h3>友達とスコア勝負</h3><ul><li>終わったら「友達に挑戦状を送る」を押すとURLが出るので、コピーしてLINEなどで送ります。</li><li>友達は、あなたと同じ順番で落ちてくる動物でスコアに挑戦できます。</li><li>終わると勝ち負けが出て、「結果を送る」で返事ができます。</li></ul></div><div class="hc"><h3>ランキング</h3><ul><li><b>じぶん</b>：この端末でとったスコアのトップ10。</li><li><b>友達</b>：届いた挑戦状や結果のリンクを開くと、その人のスコアが入ります。</li><li>記録はそれぞれのスマホの中に保存されます。</li></ul></div><div class="hc"><h3>そのほか</h3><ul><li>右上の「ストップ」で一時停止できます。アプリを閉じたときも自動で止まります。</li></ul></div><button onclick="document.getElementById('hlp').classList.remove('on')">とじる</button></div></div>
 <script>{const h=document.getElementById('hlp');document.getElementById('helpBtn').addEventListener('click',()=>{h.classList.add('on');h.scrollTop=0});document.getElementById('helpX').addEventListener('click',()=>h.classList.remove('on'))}</script>
 </body>
 </html>
