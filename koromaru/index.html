@@ -37,13 +37,16 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
 #play{padding:8px 8px 0;flex-direction:column;align-items:center;gap:6px;overflow:hidden}
 #play.on{display:flex}
 .top{width:100%;max-width:520px;display:flex;align-items:center;gap:10px}
-.scbox{background:var(--pan);border-radius:16px;padding:2px 14px;box-shadow:var(--sh);text-align:center;line-height:1.15}
-.scbox small{display:block;font-size:11px;color:var(--mut);font-weight:800}
+.scbox{background:var(--pan);border-radius:16px;padding:2px 10px;box-shadow:var(--sh);text-align:center;line-height:1.15}
+.scbox small{display:block;white-space:nowrap;font-size:11px;color:var(--mut);font-weight:800}
 .scbox b{font-size:24px;color:var(--brn);font-variant-numeric:tabular-nums}
 .nxt{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--mut)}
 .nxt i{font-style:normal;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:24px;box-shadow:inset 0 0 0 2px #0000000f}
-#stopBtn{margin-left:auto;display:flex;align-items:center;gap:4px;min-height:34px;height:34px;padding:0 10px;font-size:13px;border-radius:10px}
+#stopBtn{margin-left:auto;flex:0 0 auto;white-space:nowrap;display:flex;align-items:center;gap:4px;min-height:34px;height:34px;padding:0 10px;font-size:13px;border-radius:10px}
 .vsbar{width:100%;max-width:520px;font-size:13px;font-weight:800;color:var(--brn);background:#fff3ec;border-radius:12px;padding:3px 10px;text-align:center}
+.vsbar.my{background:#e3f4f2;color:#2f7d79}.row{display:flex;gap:8px}.row input{flex:1;min-width:0}
+.who{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--pan2);border-radius:14px;font-weight:800;color:var(--brn)}.who .dot{width:12px;height:12px;border-radius:50%;background:var(--acc)}.who.op .dot{background:var(--hot)}
+#lov{z-index:30}#lovU{width:100%;box-sizing:border-box;font-size:14px;padding:10px;border:2px solid #f0c9a8;border-radius:12px;background:#fffaf5;color:#6b4a3e;resize:none;height:64px;font-family:inherit;user-select:text;-webkit-user-select:text}
 .vsbar.win{background:#e3f4f2;color:#2f7d79}
 #cv{display:block;touch-action:none;border-radius:18px}
 .lad2{display:block;margin-bottom:calc(6px + env(safe-area-inset-bottom));opacity:.9}
@@ -86,6 +89,7 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
 .hlp dd{margin-left:.2em}
 #helpBtn{width:100%}
 </style>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
 <section class="scr on" id="home">
@@ -96,6 +100,9 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
   <button class="pri" id="playBtn" style="min-height:56px;font-size:20px">あそぶ</button>
   <div class="best" id="bestHome"></div>
   <button id="rankBtn">🏆 ランキングを見る</button>
+  <div class="box"><h2 style="font-size:20px;margin:0">🤝 ふたりで協力</h2><p class="note" id="coopNote" style="margin:0">ひとつの箱に、ふたりで順番に1個ずつ落とします。</p>
+   <button class="hot" id="createBtn">部屋をつくる</button>
+   <div class="row"><input id="codeIn" maxlength="8" placeholder="部屋コード" autocapitalize="off" autocomplete="off"><button id="joinBtn" style="flex:0 0 auto">入る</button></div></div>
 <button id="helpBtn">📖 あそびかた</button>
   <p class="note">遊び終わったら「挑戦状を送る」で、ランキングからは「📨 挑戦状」で友達にURLを送れます。友達は同じ順番の動物で、あなたのスコアに挑戦できます。</p>
  </div>
@@ -104,7 +111,7 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
 <section class="scr" id="play">
  <div class="top">
   <div class="scbox"><small>スコア</small><b id="sc">0</b></div>
-  <div class="scbox"><small>ベスト</small><b id="bs" style="font-size:16px">0</b></div>
+  <div class="scbox"><small id="bsL">ベスト</small><b id="bs" style="font-size:16px">0</b></div>
   <div class="nxt">NEXT<canvas id="nx" width="76" height="76" style="width:38px;height:38px"></canvas></div>
   <button id="stopBtn" aria-label="ストップ"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><rect x="1" y="1" width="3" height="8" rx="1" fill="currentColor"/><rect x="6" y="1" width="3" height="8" rx="1" fill="currentColor"/></svg>ストップ</button>
  </div>
@@ -113,7 +120,7 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
  <canvas class="lad2" id="lad2"></canvas>
 </section>
 
-<div class="ov" id="pov"><div class="box"><h2>ストップ中</h2><button class="pri" id="resumeBtn">再開する</button><button id="quitBtn">やめてもどる</button></div></div>
+<div class="ov" id="pov"><div class="box"><h2>ストップ中</h2><p class="note" id="povS"></p><button class="pri" id="resumeBtn">再開する</button><button id="quitBtn">やめてもどる</button></div></div>
 <div class="ov" id="ov"><div class="box">
  <h2 id="ovT">おしまい！</h2>
  <div class="big" id="ovS">0</div>
@@ -124,6 +131,10 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
  <button class="pri" id="againBtn">もう一回</button>
  <button id="homeBtn">ホームへ</button>
 </div></div>
+<div class="ov" id="lov"><div class="box"><h2 style="font-size:22px">🤝 協力プレイの部屋</h2><div class="note">部屋コード</div><div class="big" id="lCode" style="font-size:36px"></div>
+ <p class="note" style="margin:0">下のURLを友達に送ると、その部屋に入れます。</p><textarea id="lovU" readonly></textarea><button class="hot" id="lovC">URLをコピー</button>
+ <div id="lPlayers" style="display:grid;gap:6px;text-align:left"></div><p class="note" id="lStatus"></p>
+ <button class="pri" id="startBtn" hidden>スタート</button><button id="leaveBtn">やめる</button></div></div>
 <div class="ov" id="sov"><div class="box"><h2 id="sovT" style="font-size:22px">挑戦状のURL</h2><p class="note">下のURLをコピーして、LINEなどで友達に送ってね。</p><textarea id="sovU" readonly></textarea><button class="hot" id="sovC">URLをコピー</button><button id="sovS">ほかのアプリで送る</button><button id="sovX">とじる</button></div></div>
 <div class="ov" id="iov"><div class="box"><h2 id="iovT" style="font-size:24px"></h2><p class="note" id="iovD"></p><img id="iovI" alt="最後の画面"><button id="iovX">とじる</button></div></div>
 <div class="ov" id="rov"><div class="box"><div class="rk" id="rk2"></div><button id="rkClose">とじる</button></div></div>
@@ -239,6 +250,8 @@ let me=ls('km-me')||ls('ts-me')||ls('kp-me')||{name:''};
 let best=+ls('km-best')||0;
 let balls=[],fxs=[],score=0,cur=0,nxt=0,r=null,seed=0,aimX=CW/2,cool=0,running=false,paused=false,over=false,clock=0,acc=0,last=0,uid=0,dangerT=0;
 let chal=null; // {name,score,seed}
+let coop=false,net=null,turn=0,opName='',opAim=CW/2,snapA=null,snapB=null,lastSend=0,lastAimSend=0;
+const myTurn=()=>!coop||turn===(net&&net.host?0:1);const isGuest=()=>coop&&net&&!net.host;
 function parseChal(){const m=location.hash.match(/^#c=(\d{1,10})\.(\d{1,7})\.(.{1,80})$/);if(!m)return null;let n='';try{n=decodeURIComponent(m[3])}catch(e){n='友達'}return{seed:+m[1],score:+m[2],name:n.slice(0,10)||'友達'}}
 chal=parseChal();
 /* ランキング（この端末に保存） */
@@ -270,14 +283,18 @@ function homeUI(){$('#nameIn').value=me.name||'';$('#bestHome').textContent=best
 homeUI();
 
 const pick=()=>Math.floor(r()*5);
-function newGame(){shuffleFaces();ladders();seed=chal?chal.seed:(Math.random()*1e9|0);r=rng(seed);balls=[];fxs=[];score=0;cur=pick();nxt=pick();aimX=CW/2;cool=0;over=false;paused=false;dangerT=0;clock=0;
- running=true;$('#ov').classList.remove('on');$('#pov').classList.remove('on');$('#bs').textContent=best;show('play');hud()}
+function newGame(sd){shuffleFaces();ladders();if(coop)chal=null;seed=coop?sd:chal?chal.seed:(Math.random()*1e9|0);turn=0;snapA=snapB=null;opAim=CW/2;r=rng(seed);balls=[];fxs=[];score=0;cur=pick();nxt=pick();aimX=CW/2;cool=0;over=false;paused=false;dangerT=0;clock=0;
+ running=true;$('#ov').classList.remove('on');$('#pov').classList.remove('on');$('#lov').classList.remove('on');$('#bs').textContent=coop?(+ls('km-coop')||0):best;$('#bsL').textContent=coop?'ふたりベスト':'ベスト';show('play');hud();if(coop&&net&&net.host)sendSt()}
 function hud(){$('#sc').textContent=score;const nc=$('#nx').getContext('2d');nc.setTransform(2,0,0,2,0,0);nc.clearRect(0,0,38,38);animal(nc,19,19,nxt,17);
- if(chal){const v=$('#vsbar');v.hidden=false;const d=chal.score-score;v.classList.toggle('win',d<0);v.textContent=d<0?`${chal.name}さん（${chal.score}点）をぬいた！`:`${chal.name}さんの ${chal.score}点 まで あと${d+1}点`}else $('#vsbar').hidden=true}
+ if(coop){const v=$('#vsbar');v.hidden=false;v.classList.remove('win');v.classList.toggle('my',myTurn());v.textContent=myTurn()?'あなたの番！ 落とす場所を決めてね':`${opName||'あいて'}さんの番です`}
+ else if(chal){const v=$('#vsbar');v.classList.remove('my');v.hidden=false;const d=chal.score-score;v.classList.toggle('win',d<0);v.textContent=d<0?`${chal.name}さん（${chal.score}点）をぬいた！`:`${chal.name}さんの ${chal.score}点 まで あと${d+1}点`}else $('#vsbar').hidden=true}
 
 /* ---------- physics ---------- */
 function addBall(x,y,lv,vx=0,vy=0,r0){const b={id:++uid,x,y,px:x-vx,py:y-vy,tr:LV[lv].r,r:r0||LV[lv].r,lv,born:clock,ot:0,m:0,ang:(Math.random()-.5)*.6,w:0,sup:0};balls.push(b);return b}
-function drop(){if(cool>0||over||paused||!running)return;const R=LV[cur].r,x=Math.max(R,Math.min(CW-R,aimX));addBall(x,DROPY,cur);cur=nxt;nxt=pick();cool=.55;hud()}
+function drop(){if(cool>0||over||paused||!running||!myTurn())return;
+ if(isGuest()){net.send({k:'drop',x:aimX});cool=.55;return}
+ doDrop(aimX)}
+function doDrop(ax){const R=LV[cur].r,x=Math.max(R,Math.min(CW-R,ax));addBall(x,DROPY,cur);cur=nxt;nxt=pick();cool=.55;if(coop){turn^=1;opAim=CW/2;sendSt()}hud()}
 function step(h){
  for(const b of balls){if(b.r<b.tr)b.r=Math.min(b.tr,b.r+b.tr*h*4);
   const vx=(b.x-b.px)*.997,vy=(b.y-b.py)*.997;b.px=b.x;b.py=b.y;b.x+=vx;b.y+=vy+GR*h*h;b.x0=b.x;b.y0=b.y;b.sup=0}
@@ -299,17 +316,18 @@ function step(h){
   const roll=(b.x-b.px)/b.r/h;if(b.sup)b.w+=(roll-b.w)*.25;else b.w*=.995;b.ang+=b.w*h}
  if(merges.length){balls=balls.filter(b=>!b.m);
   for(const[a,b]of merges){const x=(a.x+b.x)/2,y=(a.y+b.y)/2,vx=((a.x-a.px)+(b.x-b.px))*.15,vy=((a.y-a.py)+(b.y-b.py))*.15;
-   if(a.lv===TOP){score+=100;fxs.push({x,y,r:a.r,t:0,txt:'+100',big:1})}
-   else{const n=addBall(x,y,a.lv+1,vx,vy,Math.max(a.r,b.r));n.ang=(a.ang+b.ang)/2;n.born=clock-2;score+=PTS[a.lv+1];fxs.push({x,y,r:n.tr,t:0,txt:'+'+PTS[a.lv+1]});if(a.lv+1===TOP)toast('🐳 が生まれた！')}}
+   if(a.lv===TOP){score+=100;fxs.push({x,y,r:a.r,t:0,txt:'+100',big:1});if(coop)fxOut.push([q(x),q(y),q(a.r),'+100',1,0])}
+   else{const n=addBall(x,y,a.lv+1,vx,vy,Math.max(a.r,b.r));n.ang=(a.ang+b.ang)/2;n.born=clock-2;score+=PTS[a.lv+1];fxs.push({x,y,r:n.tr,t:0,txt:'+'+PTS[a.lv+1]});if(coop)fxOut.push([q(x),q(y),q(n.tr),'+'+PTS[a.lv+1],0,a.lv+1===TOP?1:0]);if(a.lv+1===TOP)toast('🐳 が生まれた！')}}
   hud()}}
-function update(dt){if(!running||paused||over)return;clock+=dt;cool=Math.max(0,cool-dt);acc+=dt;let n=0;while(acc>=1/120&&n<8){step(1/120);acc-=1/120;n++}if(n===8)acc=0;
+function update(dt){if(!running||paused||over)return;if(isGuest()){guestUpdate(dt);return}clock+=dt;cool=Math.max(0,cool-dt);acc+=dt;let n=0;while(acc>=1/120&&n<8){step(1/120);acc-=1/120;n++}if(n===8)acc=0;
  for(const f of fxs)f.t+=dt;fxs=fxs.filter(f=>f.t<.7);
- let any=false,warn=false;for(const b of balls){if(clock-b.born<1.2){b.ot=0;continue}if(b.y-b.r<LINE){b.ot+=dt;any=true;if(b.ot>2.2){gameOver();return}}else b.ot=0;if(b.y-b.r<LINE+40)warn=true}
- dangerT=warn||any?dangerT+dt:0}
+ let any=false,warn=false;for(const b of balls){if(clock-b.born<1.2){b.ot=0;continue}if(b.y-b.r<LINE){b.ot+=dt;any=true;if(b.ot>2.2){if(coop){net.send({k:'over',sc:score});coopOver(score)}else gameOver();return}}else b.ot=0;if(b.y-b.r<LINE+40)warn=true}
+ dangerT=warn||any?dangerT+dt:0;
+ if(coop&&net&&net.host&&performance.now()-lastSend>50)sendSt()}
 
 /* ---------- render ---------- */
 const cv=$('#cv');let cx,S=1;
-function resize(){const avH=innerHeight-8-50-(chal?30:0)-42-12-(parseInt(getComputedStyle(document.body).paddingBottom)||0),avW=Math.min(innerWidth-16,500);
+function resize(){const avH=innerHeight-8-50-(chal||coop?30:0)-42-12-(parseInt(getComputedStyle(document.body).paddingBottom)||0),avW=Math.min(innerWidth-16,500);
  S=Math.min(avW/CW,avH/CH);const w=CW*S,h=CH*S,d=Math.min(3,devicePixelRatio||1);cv.width=Math.round(w*d);cv.height=Math.round(h*d);cv.style.width=w+'px';cv.style.height=h+'px';cx=cv.getContext('2d');cx.setTransform(d*S,0,0,d*S,0,0);makeBg(d*S)}
 addEventListener('resize',()=>{if($('#play').classList.contains('on'))resize()});
 function ball(x,y,lv,R,a=1,ang=0){animal(cx,x,y,lv,R,ang,a)}
@@ -329,8 +347,9 @@ function makeBg(k){bg=document.createElement('canvas');bg.width=Math.round(CW*k)
 function render(){if(!cx)return;cx.clearRect(0,0,CW,CH);
  if(bg)cx.drawImage(bg,0,0,CW,CH);
  const blink=dangerT>0&&Math.floor(clock*6)%2===0;cx.strokeStyle=dangerT>0?(blink?'#f06a2c':'#f7b39a'):'#efc9c0';cx.lineWidth=2.5;cx.setLineDash([8,7]);cx.beginPath();cx.moveTo(0,LINE);cx.lineTo(CW,LINE);cx.stroke();
- if(running&&!over){const R=LV[cur].r,x=Math.max(R,Math.min(CW-R,aimX));cx.strokeStyle='#ffffffcc';cx.lineWidth=2.5;cx.setLineDash([3,6]);cx.beginPath();cx.moveTo(x,DROPY+R);cx.lineTo(x,CH);cx.stroke();cx.setLineDash([]);
-  ball(x,DROPY,cur,R,cool>0?.35:1)}
+ if(running&&!over){const R=LV[cur].r,x=Math.max(R,Math.min(CW-R,myTurn()?aimX:opAim));cx.strokeStyle='#ffffffcc';cx.lineWidth=2.5;cx.setLineDash([3,6]);cx.beginPath();cx.moveTo(x,DROPY+R);cx.lineTo(x,CH);cx.stroke();cx.setLineDash([]);
+  ball(x,DROPY,cur,R,cool>0?.35:myTurn()?1:.75);
+  if(coop){const t=myTurn()?'あなた':(opName||'あいて')+'さん';cx.font='800 13px "M PLUS Rounded 1c",sans-serif';cx.textAlign='center';cx.lineWidth=4;cx.strokeStyle='#fff';const tx=Math.max(40,Math.min(CW-40,x)),ty=Math.max(14,DROPY-R-6);cx.strokeText(t,tx,ty);cx.fillStyle=myTurn()?'#2f7d79':'#f06a2c';cx.fillText(t,tx,ty)}}
  cx.setLineDash([]);
  for(const b of balls)ball(b.x,b.y,b.lv,b.r,1,b.ang);
  for(const f of fxs){const k=f.t/.7;cx.globalAlpha=1-k;cx.strokeStyle='#ffb48f';cx.lineWidth=4;cx.beginPath();cx.arc(f.x,f.y,f.r*(1+k*.6),0,7);cx.stroke();
@@ -342,11 +361,11 @@ requestAnimationFrame(loop);
 /* ---------- input ---------- */
 let aiming=false;
 function toX(e){const b=cv.getBoundingClientRect();return(e.clientX-b.left)/S}
-cv.addEventListener('pointerdown',e=>{e.preventDefault();if(!running||paused||over)return;aiming=true;try{cv.setPointerCapture(e.pointerId)}catch(x){}aimX=toX(e)});
-cv.addEventListener('pointermove',e=>{if(aiming||e.pointerType==='mouse')aimX=toX(e)});
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(!running||paused||over||!myTurn())return;aiming=true;try{cv.setPointerCapture(e.pointerId)}catch(x){}aimX=toX(e)});
+cv.addEventListener('pointermove',e=>{if(!myTurn())return;if(aiming||e.pointerType==='mouse'){aimX=toX(e);sendAim()}});
 cv.addEventListener('pointerup',e=>{if(!aiming)return;aiming=false;aimX=toX(e);drop()});
 cv.addEventListener('pointercancel',()=>{aiming=false});
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||!running)return;if(e.key==='ArrowLeft')aimX=Math.max(0,aimX-12);else if(e.key==='ArrowRight')aimX=Math.min(CW,aimX+12);else if(e.key===' '||e.key==='ArrowDown')drop();else return;e.preventDefault()});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||!running||!myTurn())return;if(e.key==='ArrowLeft'){aimX=Math.max(0,aimX-12);sendAim()}else if(e.key==='ArrowRight'){aimX=Math.min(CW,aimX+12);sendAim()}else if(e.key===' '||e.key==='ArrowDown')drop();else return;e.preventDefault()});
 
 /* ---------- flow ---------- */
 function gameOver(){over=true;running=false;const nb=score>best;if(nb){best=score;ls('km-best',best)}addMine(score,snapImg());rank($('#rk1'),'me');
@@ -366,26 +385,98 @@ $('#sovC').addEventListener('click',()=>{const u=$('#sovU').value;copyTxt(u).the
 $('#sovU').addEventListener('focus',()=>$('#sovU').select());
 $('#sovS').addEventListener('click',()=>{navigator.share({title:'ころまる',text:shareTxt,url:$('#sovU').value}).catch(()=>{})});
 $('#sovX').addEventListener('click',()=>$('#sov').classList.remove('on'));
-$('#againBtn').addEventListener('click',newGame);
+$('#againBtn').addEventListener('click',()=>{if(!coop)return newGame();if(!net||!net.open()){toast('相手との接続が切れています');return}if(net.host)coopStart();else{net.send({k:'again'});toast(`${opName||'あいて'}さんに伝えました`)}});
 function goHome(){running=false;over=false;paused=false;$('#ov').classList.remove('on');$('#pov').classList.remove('on');homeUI();show('home')}
-$('#homeBtn').addEventListener('click',()=>{chal=null;try{history.replaceState(null,'',location.pathname)}catch(e){}goHome()});
+$('#homeBtn').addEventListener('click',()=>{if(coop)return leave();chal=null;try{history.replaceState(null,'',location.pathname)}catch(e){}goHome()});
 $('#playBtn').addEventListener('click',()=>{const n=$('#nameIn').value.trim().slice(0,10);if(!n){toast('先に名前を入れてね');$('#nameIn').focus();return}me.name=n;ls('km-me',me);newGame()});
-function pause(){if(!running||over||paused)return;paused=true;aiming=false;$('#pov').classList.add('on')}
-$('#stopBtn').addEventListener('click',pause);
-$('#resumeBtn').addEventListener('click',()=>{paused=false;last=0;$('#pov').classList.remove('on')});
-$('#quitBtn').addEventListener('click',goHome);
+function pause(by){if(!running||over||paused)return;paused=true;aiming=false;$('#povS').textContent=by?`${by}さんがストップしました`:'';$('#pov').classList.add('on');if(coop&&!by)net.send({k:'pause'})}
+$('#stopBtn').addEventListener('click',()=>pause());
+function resume(remote){paused=false;last=0;$('#pov').classList.remove('on');if(coop&&!remote)net.send({k:'resume'})}
+$('#resumeBtn').addEventListener('click',()=>resume());
+$('#quitBtn').addEventListener('click',()=>coop?leave():goHome());
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+/* ---------- ふたりで協力（PeerJS） ---------- */
+function rid(n){const a='abcdefghijkmnpqrstuvwxyz23456789';let s='';for(let i=0;i<n;i++)s+=a[Math.random()*a.length|0];return s}
+function makeNet(code,host,onMsg,onState){
+ const id='koromaru-v1-'+code;let peer,conn=null,closed=false;
+ const N={host,code,send(m){if(conn&&conn.open)try{conn.send(m)}catch(e){}},open:()=>!!(conn&&conn.open),close(){closed=true;clearInterval(N.iv);try{peer&&peer.destroy()}catch(e){}}};
+ function bind(c){c.on('open',()=>{if(conn&&conn!==c&&conn.open){try{c.close()}catch(e){}return}conn=c;c.send({k:'hi',name:me.name});onState('open')});
+  c.on('data',d=>{if(d&&typeof d==='object')onMsg(d)});c.on('close',()=>{if(conn===c){conn=null;onState('close')}});c.on('error',()=>{})}
+ function startHost(){peer=new Peer(id,{debug:0});peer.on('open',()=>onState('ready'));peer.on('connection',bind);
+  peer.on('error',e=>{if(e.type==='unavailable-id'&&!closed){try{peer.destroy()}catch(x){}setTimeout(startHost,3000)}});
+  peer.on('disconnected',()=>{try{if(!peer.destroyed)peer.reconnect()}catch(e){}})}
+ function connect(){if(closed||!peer||!peer.open||(conn&&conn.open))return;bind(peer.connect(id,{reliable:true,serialization:'json'}))}
+ function startGuest(){peer=new Peer({debug:0});peer.on('open',()=>{onState('ready');connect()});peer.on('error',()=>{});
+  peer.on('disconnected',()=>{try{if(!peer.destroyed)peer.reconnect()}catch(e){}});N.iv=setInterval(connect,3500)}
+ host?startHost():startGuest();return N}
+const q=v=>Math.round(v*10)/10;
+let fxOut=[];
+function sendSt(){if(!net||!net.host)return;lastSend=performance.now();
+ net.send({k:'st',b:balls.map(b=>[b.id,q(b.x),q(b.y),q(b.r),b.lv,Math.round(b.ang*100)/100]),sc:score,cur,nxt,turn,ax:q(turn===0?aimX:opAim),cool:cool>0?1:0,dg:dangerT>0?1:0,fx:fxOut});fxOut=[]}
+function sendAim(){if(!isGuest()||!myTurn())return;const n=performance.now();if(n-lastAimSend<60)return;lastAimSend=n;net.send({k:'aim',x:q(aimX)})}
+function applySt(d){if(!Array.isArray(d.b))return;const wasMine=myTurn();
+ snapA=snapB;snapB={t:performance.now(),m:new Map(d.b.filter(a=>Array.isArray(a)&&a.length===6).map(a=>[a[0],a.map(Number)]))};
+ const pc=cur;score=+d.sc||0;cur=Math.max(0,Math.min(TOP,d.cur|0));nxt=Math.max(0,Math.min(TOP,d.nxt|0));turn=d.turn?1:0;
+ if(!myTurn())opAim=+d.ax||CW/2;
+ if(Array.isArray(d.fx))for(const f of d.fx.slice(0,20))if(Array.isArray(f)){fxs.push({x:+f[0],y:+f[1],r:+f[2],t:0,txt:String(f[3]).slice(0,6),big:f[4]?1:0});if(f[5])toast('🐳 が生まれた！')}
+ dangerT=d.dg?Math.max(dangerT,.01):0;
+ if(myTurn()&&!wasMine){cool=Math.max(cool,.3);aimX=CW/2}
+ if(pc!==cur||myTurn()!==wasMine||true)hud()}
+function guestUpdate(dt){clock+=dt;cool=Math.max(0,cool-dt);for(const f of fxs)f.t+=dt;fxs=fxs.filter(f=>f.t<.7);if(dangerT>0)dangerT+=dt;
+ if(!snapB){balls=[];return}const k=snapA?Math.min(1,(performance.now()-snapB.t)/50):1;const out=[];
+ for(const[id,b]of snapB.m){const a=snapA&&snapA.m.get(id);
+  if(a&&a[4]===b[4]&&k<1)out.push({id,x:a[1]+(b[1]-a[1])*k,y:a[2]+(b[2]-a[2])*k,r:a[3]+(b[3]-a[3])*k,lv:b[4],ang:a[5]+(b[5]-a[5])*k});
+  else out.push({id,x:b[1],y:b[2],r:b[3],lv:b[4],ang:b[5]})}
+ balls=out}
+function coopOver(sc){over=true;running=false;paused=false;$('#pov').classList.remove('on');const cb=+ls('km-coop')||0,nb=sc>cb;if(nb)ls('km-coop',sc);
+ setTimeout(()=>{$('#ovT').textContent='おしまい！';$('#ovS').textContent=sc+'点';$('#ovB').textContent=nb?'🎉 ふたりベスト更新！':`ふたりベスト ${Math.max(cb,sc)}点`;
+  $('#ovC').hidden=false;$('#ovC').textContent=`${me.name||'あなた'}さん と ${opName||'あいて'}さん の協力プレイ`;
+  $('#rk1').hidden=true;$('#shareBtn').hidden=true;$('#againBtn').textContent=net&&net.host?'もう一回':'もう一回（相手に伝える）';$('#ov').classList.add('on')},600)}
+function onMsg(d){
+ if(d.k==='hi'){opName=String(d.name||'あいて').slice(0,10);lobbyUI();hud()}
+ else if(d.k==='start'&&isGuest()&&Number.isFinite(d.seed)){newGame(d.seed)}
+ else if(d.k==='st'&&isGuest()&&running)applySt(d)
+ else if(d.k==='aim'&&net&&net.host&&turn===1)opAim=Math.max(0,Math.min(CW,+d.x||0))
+ else if(d.k==='drop'&&net&&net.host&&running&&!over&&!paused&&turn===1&&cool<=0)doDrop(Math.max(0,Math.min(CW,+d.x||0)))
+ else if(d.k==='over'&&isGuest()&&running){score=+d.sc||score;coopOver(score)}
+ else if(d.k==='again'&&net&&net.host&&over){coopStart()}
+ else if(d.k==='pause'){pause(opName||'あいて')}
+ else if(d.k==='resume'){resume(true)}
+}
+function onState(s){if(s==='close'){toast('相手との接続が切れました');const was=opName;opName='';if(coop&&running&&!over){if(net.host){over=true;running=false;coopOver(score)}else{over=true;running=false;coopOver(score)}}}lobbyUI()}
+function lobbyUI(){if(!net)return;$('#lCode').textContent=net.code;$('#lovU').value=inviteURL();
+ $('#lPlayers').innerHTML=`<div class="who"><span class="dot"></span>${esc(me.name||'あなた')}（あなた${net.host?'・部屋をつくった人':''}）</div>`+(net.open()?`<div class="who op"><span class="dot"></span>${esc(opName||'あいて')}</div>`:'');
+ $('#lStatus').textContent=net.open()?(net.host?'そろいました！「スタート」を押してね':'部屋をつくった人がスタートするのを待っています'):(net.host?'友達が入るのを待っています…':'部屋に接続中…');
+ $('#startBtn').hidden=!(net.host&&net.open())}
+const inviteURL=()=>location.origin+location.pathname+'#r-'+net.code;
+function needName(){const n=$('#nameIn').value.trim().slice(0,10);if(!n){toast('先に名前を入れてね');$('#nameIn').focus();return false}me.name=n;ls('km-me',me);return true}
+function enterNet(code,host){if(!window.Peer){toast('通信の準備ができませんでした。ページを開き直してね');return}
+ coop=true;chal=null;try{history.replaceState(null,'','#r-'+code)}catch(e){}
+ net=makeNet(code,host,onMsg,onState);$('#lov').classList.add('on');lobbyUI()}
+function coopStart(){if(!net||!net.host||!net.open())return;const sd=Math.random()*1e9|0;net.send({k:'start',seed:sd});newGame(sd)}
+function leave(){running=false;over=false;paused=false;coop=false;if(net){net.close();net=null}opName='';snapA=snapB=null;
+ $('#lov').classList.remove('on');$('#rk1').hidden=false;$('#shareBtn').hidden=false;$('#againBtn').textContent='もう一回';$('#vsbar').hidden=true;
+ try{history.replaceState(null,'',location.pathname)}catch(e){}goHome()}
+$('#createBtn').addEventListener('click',()=>{if(!needName())return;enterNet(rid(6),true)});
+$('#joinBtn').addEventListener('click',()=>{if(!needName())return;const c=$('#codeIn').value.trim().toLowerCase().replace(/[^a-z0-9]/g,'');if(c.length<4){toast('部屋コードを確認してね');return}enterNet(c,false)});
+$('#startBtn').addEventListener('click',coopStart);
+$('#leaveBtn').addEventListener('click',leave);
+$('#lovC').addEventListener('click',()=>{const u=$('#lovU').value,ta=$('#lovU');const fb=()=>{ta.focus();ta.select();ta.setSelectionRange(0,u.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}return ok?Promise.resolve():Promise.reject()};
+ (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(u).catch(fb):fb()).then(()=>{$('#lovC').textContent='コピーしました！';toast('URLをコピーしました')}).catch(()=>{ta.select();toast('URLを長押ししてコピーしてね')})});
+$('#lovU').addEventListener('focus',()=>$('#lovU').select());
+{const hc=(location.hash.match(/^#r-([a-z0-9]{4,8})$/)||[])[1];if(hc){$('#codeIn').value=hc;$('#coopNote').textContent=`部屋 ${hc} に招待されています。名前を入れて「入る」を押してね。`}}
+
 addEventListener('hashchange',()=>{const c=parseChal();if(c){addFriend(c);if(!running){chal=c;homeUI()}}});
 $('#rankBtn').addEventListener('click',()=>{rank($('#rk2'),'me');$('#rov').classList.add('on')});
 $('#rkClose').addEventListener('click',()=>$('#rov').classList.remove('on'));
-window.__km={get balls(){return balls},get score(){return score},set aim(v){aimX=v},drop,get over(){return over},get clock(){return clock}};
+window.__km={get coop(){return coop},get turn(){return turn},get myTurn(){return myTurn()},get net(){return net},get balls(){return balls},get score(){return score},set aim(v){aimX=v},drop,get over(){return over},get clock(){return clock}};
 
 let lastTouch=0;document.addEventListener('touchend',e=>{if(!e.target.closest('#play')||e.target.closest('#stopBtn'))return;const n=Date.now();if(n-lastTouch<350)e.preventDefault();lastTouch=n},{passive:false});
 document.addEventListener('dblclick',e=>{if(e.target.closest('#play'))e.preventDefault()},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 }
 </script>
-<div class="hlp" id="hlp" role="dialog" aria-label="ころまるのあそびかた"><div class="in"><div class="hd"><h2>ころまるのあそびかた</h2><button id="helpX">とじる</button></div><div class="hc"><h3>きほん</h3><ul><li>画面を指でなぞって落とす場所を決め、指をはなすと動物が落ちます。</li><li>同じ動物どうしがくっつくと、ひとつ大きな動物に育ちます。</li><li>点線より上にはみ出したままになると、おしまいです。</li></ul></div><div class="hc"><h3>育つ順番と点数</h3><p style="font-size:20px;line-height:1.6">🐣›🐥›🐭›🐹›🐰›🐱›🐶›🐨›🐼›🐻›🐳</p><ul><li>大きい動物ができるほど、たくさん点がもらえます（🐥＝3点 … 🐳＝66点）。</li><li>🐳どうしをくっつけると、2匹とも消えて100点！</li></ul></div><div class="hc"><h3>友達とスコア勝負</h3><ul><li>終わったら「友達に挑戦状を送る」を押すとURLが出るので、コピーしてLINEなどで送ります。</li><li>ホームの「ランキングを見る」→「じぶん」の「📨 挑戦状」からも、前の記録で挑戦状を送れます。</li><li>友達は、あなたと同じ順番で落ちてくる動物でスコアに挑戦できます。</li><li>終わると勝ち負けが出て、「結果を送る」で返事ができます。</li></ul></div><div class="hc"><h3>ランキング</h3><ul><li><b>じぶん</b>：この端末でとったスコアのトップ10。</li><li><b>友達</b>：届いた挑戦状や結果のリンクを開くと、その人のスコアが入ります。</li><li>記録はそれぞれのスマホの中に保存されます。</li></ul></div><div class="hc"><h3>そのほか</h3><ul><li>右上の「ストップ」で一時停止できます。アプリを閉じたときも自動で止まります。</li></ul></div><button onclick="document.getElementById('hlp').classList.remove('on')">とじる</button></div></div>
+<div class="hlp" id="hlp" role="dialog" aria-label="ころまるのあそびかた"><div class="in"><div class="hd"><h2>ころまるのあそびかた</h2><button id="helpX">とじる</button></div><div class="hc"><h3>きほん</h3><ul><li>画面を指でなぞって落とす場所を決め、指をはなすと動物が落ちます。</li><li>同じ動物どうしがくっつくと、ひとつ大きな動物に育ちます。</li><li>点線より上にはみ出したままになると、おしまいです。</li></ul></div><div class="hc"><h3>育つ順番と点数</h3><p style="font-size:20px;line-height:1.6">🐣›🐥›🐭›🐹›🐰›🐱›🐶›🐨›🐼›🐻›🐳</p><ul><li>大きい動物ができるほど、たくさん点がもらえます（🐥＝3点 … 🐳＝66点）。</li><li>🐳どうしをくっつけると、2匹とも消えて100点！</li></ul></div><div class="hc"><h3>友達とスコア勝負</h3><ul><li>終わったら「友達に挑戦状を送る」を押すとURLが出るので、コピーしてLINEなどで送ります。</li><li>ホームの「ランキングを見る」→「じぶん」の「📨 挑戦状」からも、前の記録で挑戦状を送れます。</li><li>友達は、あなたと同じ順番で落ちてくる動物でスコアに挑戦できます。</li><li>終わると勝ち負けが出て、「結果を送る」で返事ができます。</li></ul></div><div class="hc"><h3>ランキング</h3><ul><li><b>じぶん</b>：この端末でとったスコアのトップ10。</li><li><b>友達</b>：届いた挑戦状や結果のリンクを開くと、その人のスコアが入ります。</li><li>記録はそれぞれのスマホの中に保存されます。</li></ul></div><div class="hc"><h3>ふたりで協力</h3><ul><li>「部屋をつくる」を押して、出てきたURLを友達に送ります。</li><li>友達がURLを開いて「入る」を押したら、部屋をつくった人が「スタート」。</li><li>ひとつの箱に、ふたりで順番に1個ずつ落とします。画面の上に、だれの番か出ます。</li><li>ふたりの点数は「ふたりベスト」として残ります。</li></ul></div><div class="hc"><h3>そのほか</h3><ul><li>右上の「ストップ」で一時停止できます。アプリを閉じたときも自動で止まります。</li></ul></div><button onclick="document.getElementById('hlp').classList.remove('on')">とじる</button></div></div>
 <script>{const h=document.getElementById('hlp');document.getElementById('helpBtn').addEventListener('click',()=>{h.classList.add('on');h.scrollTop=0});document.getElementById('helpX').addEventListener('click',()=>h.classList.remove('on'))}</script>
 </body>
 </html>
