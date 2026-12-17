@@ -146,9 +146,10 @@ function dark(h,k){return'rgb('+hx(h).map(v=>Math.round(v*k)).join(',')+')'}
 function clipC(c){c.beginPath();c.arc(0,0,1,0,7);c.clip()}
 function ln(c,w=.065,col=INK){c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.lineJoin='round'}
 /* 目 */
-const eyeO=(c,x,y,s=.12)=>E(c,x,y,s*.6,s,INK);
-const eyeH=(c,x,y,s=.12)=>{ln(c);c.beginPath();c.moveTo(x-s*.85,y+s*.35);c.quadraticCurveTo(x,y-s*1.05,x+s*.85,y+s*.35);c.stroke()};
-const eyeU=(c,x,y,s=.12)=>{ln(c);c.beginPath();c.moveTo(x-s*.85,y-s*.2);c.quadraticCurveTo(x,y+s*.9,x+s*.85,y-s*.2);c.stroke()};
+const EK=2;
+const eyeO=(c,x,y,s=.12)=>{s*=EK;E(c,x,y,s*.68,s,INK);E(c,x+s*.22,y-s*.38,s*.25,s*.25,'#fff');E(c,x-s*.2,y+s*.35,s*.11,s*.11,'#ffffffcc')};
+const eyeH=(c,x,y,s=.12)=>{s*=EK*.85;ln(c,.08);c.beginPath();c.moveTo(x-s*.85,y+s*.35);c.quadraticCurveTo(x,y-s*1.05,x+s*.85,y+s*.35);c.stroke()};
+const eyeU=(c,x,y,s=.12)=>{s*=EK*.85;ln(c,.08);c.beginPath();c.moveTo(x-s*.85,y-s*.2);c.quadraticCurveTo(x,y+s*.9,x+s*.85,y-s*.2);c.stroke()};
 function eyes(c,t,ex,ey,s){const f={o:eyeO,h:eyeH,u:eyeU};const[a,b]=t.length>1?t:[t,t];f[a](c,-ex,ey,s);f[b](c,ex,ey,s)}
 /* 口 */
 function grin(c,y,w=.3,h=.26,tg=1){c.save();c.beginPath();c.moveTo(-w,y);c.quadraticCurveTo(0,y+.04,w,y);c.bezierCurveTo(w*.95,y+h*1.25,-w*.95,y+h*1.25,-w,y);c.closePath();c.fillStyle=MOUTH;c.fill();
@@ -161,10 +162,10 @@ function tuft(c,col){ln(c,.08,col);c.beginPath();c.moveTo(0,-.64);c.quadraticCur
 function beak(c,y,w,h,open){if(open){c.beginPath();c.moveTo(-w,y);c.quadraticCurveTo(0,y-h,w,y);c.lineTo(0,y+h*.25);c.closePath();c.fillStyle='#ff9d45';c.fill();c.beginPath();c.moveTo(-w*.8,y+h*.35);c.lineTo(w*.8,y+h*.35);c.quadraticCurveTo(0,y+h*1.6,-w*.8,y+h*.35);c.fillStyle='#ff8a2e';c.fill()}
  else{c.beginPath();c.moveTo(-w,y);c.quadraticCurveTo(0,y-h*1.1,w,y);c.quadraticCurveTo(0,y+h*1.3,-w,y);c.fillStyle='#ff9d45';c.fill()}}
 /* 表情いろいろ */
-function teary(c,x,y,s=.13){E(c,x,y,s*.8,s,INK);E(c,x+s*.25,y-s*.35,s*.35,s*.35,'#fff');E(c,x-s*.3,y+s*.25,s*.16,s*.16,'#fff');c.save();c.beginPath();c.ellipse(x,y,s*.8,s,0,0,7);c.clip();E(c,x,y+s*.95,s*.9,s*.45,'#8fd8ff');c.restore()}
+function teary(c,x,y,s=.13){s*=EK;E(c,x,y,s*.8,s,INK);E(c,x+s*.25,y-s*.35,s*.35,s*.35,'#fff');E(c,x-s*.3,y+s*.25,s*.16,s*.16,'#fff');c.save();c.beginPath();c.ellipse(x,y,s*.8,s,0,0,7);c.clip();E(c,x,y+s*.95,s*.9,s*.45,'#8fd8ff');c.restore()}
 function brows(c,ex,y,tilt,w=.12){ln(c,.055);c.beginPath();c.moveTo(-ex-w,y-tilt);c.lineTo(-ex+w,y+tilt);c.moveTo(ex+w,y-tilt);c.lineTo(ex-w,y+tilt);c.stroke()}
-function tired(c,x,y,s=.12){c.beginPath();c.ellipse(x,y,s*.8,s*.8,0,0,Math.PI);c.fillStyle=INK;c.fill();ln(c,.05);c.beginPath();c.moveTo(x-s,y);c.lineTo(x+s,y);c.stroke();ln(c,.035,'#9c74ab');c.beginPath();c.moveTo(x-s*.9,y+s*1.15);c.quadraticCurveTo(x,y+s*1.7,x+s*.9,y+s*1.15);c.stroke()}
-function roll(c,x,y,s=.14){E(c,x,y,s*.85,s,'#fff');ln(c,.03);c.beginPath();c.ellipse(x,y,s*.85,s,0,0,7);c.stroke();E(c,x,y-s*.45,s*.42,s*.42,INK)}
+function tired(c,x,y,s=.12){s*=EK*.9;c.beginPath();c.ellipse(x,y,s*.8,s*.8,0,0,Math.PI);c.fillStyle=INK;c.fill();ln(c,.05);c.beginPath();c.moveTo(x-s,y);c.lineTo(x+s,y);c.stroke();ln(c,.035,'#9c74ab');c.beginPath();c.moveTo(x-s*.9,y+s*1.15);c.quadraticCurveTo(x,y+s*1.7,x+s*.9,y+s*1.15);c.stroke()}
+function roll(c,x,y,s=.14){s*=EK*.85;E(c,x,y,s*.85,s,'#fff');ln(c,.03);c.beginPath();c.ellipse(x,y,s*.85,s,0,0,7);c.stroke();E(c,x,y-s*.45,s*.42,s*.42,INK)}
 function flat(c,y,w=.14){ln(c,.055);c.beginPath();c.moveTo(-w,y);c.lineTo(w,y);c.stroke()}
 function wavy(c,y,w=.2){ln(c,.05);c.beginPath();c.moveTo(-w,y);c.bezierCurveTo(-w*.5,y-.08,-w*.2,y+.08,0,y);c.bezierCurveTo(w*.2,y-.08,w*.5,y+.08,w,y);c.stroke()}
 function kiss(c,x,y){ln(c,.05);c.beginPath();c.moveTo(x-.03,y-.09);c.quadraticCurveTo(x+.08,y-.06,x,y);c.quadraticCurveTo(x+.08,y+.06,x-.03,y+.09);c.stroke()}
@@ -173,15 +174,15 @@ function omouth(c,y,rx=.09,ry=.12){E(c,0,y,rx,ry,MOUTH)}
 function halo(c){ln(c,.07,'#ffcf3a');c.beginPath();c.ellipse(0,-.74,.34,.09,0,0,7);c.stroke()}
 /* 顔（11種類）: どの動物にどの顔がつくかは毎回ランダム */
 const FACE=[
- (c,o)=>{brows(c,o.ex,o.ey-.26,-.04,.09);teary(c,-o.ex,o.ey,.15);teary(c,o.ex,o.ey,.15);if(!o.bird)smile(c,o.my,.1)},            // 🥹
+ (c,o)=>{brows(c,o.ex,o.ey-.36,-.04,.1);teary(c,-o.ex,o.ey,.15);teary(c,o.ex,o.ey,.15);if(!o.bird)smile(c,o.my,.1)},            // 🥹
  (c,o)=>{tired(c,-o.ex,o.ey,.13);tired(c,o.ex,o.ey,.13);if(!o.bird)flat(c,o.my,.12)},                                            // 🫩
- (c,o)=>{roll(c,-o.ex+.03,o.ey,.15);roll(c,o.ex-.03,o.ey,.15);if(!o.bird)flat(c,o.my,.13)},                                     // 🙄
- (c,o)=>{eyeO(c,-o.ex,o.ey,.16);ln(c,.06);c.beginPath();c.moveTo(o.ex-.12,o.ey+.04);c.quadraticCurveTo(o.ex-.02,o.ey-.04,o.ex+.1,o.ey+.04);c.stroke();if(!o.bird)wavy(c,o.my,.2)}, // 🥴
+ (c,o)=>{roll(c,-o.ex-.02,o.ey,.15);roll(c,o.ex+.02,o.ey,.15);if(!o.bird)flat(c,o.my,.13)},                                     // 🙄
+ (c,o)=>{eyeO(c,-o.ex,o.ey,.16);ln(c,.06);c.beginPath();ln(c,.08);c.beginPath();c.moveTo(o.ex-.17,o.ey+.06);c.quadraticCurveTo(o.ex,o.ey-.08,o.ex+.17,o.ey+.06);c.stroke();if(!o.bird)wavy(c,o.my,.2)}, // 🥴
  (c,o)=>{eyes(c,'u',o.ex,o.ey,.13);if(!o.bird)kiss(c,0,o.my)},                                                                  // 😚
- (c,o)=>{brows(c,o.ex,o.ey-.2,.07,.13);eyes(c,'o',o.ex,o.ey,.12);if(!o.bird)frown(c,o.my,.14)},                                  // 😠
- (c,o)=>{ln(c,.05);c.beginPath();for(const sx of[-1,1]){c.moveTo(sx*(o.ex-.12),o.ey-.22);c.quadraticCurveTo(sx*o.ex,o.ey-.32,sx*(o.ex+.12),o.ey-.24)}c.stroke();eyes(c,'o',o.ex,o.ey,.15);if(!o.bird)omouth(c,o.my+.04,.09,.11)}, // 😮
- (c,o)=>{ln(c,.055);c.beginPath();for(const sx of[-1,1]){c.moveTo(sx*(o.ex-.1),o.ey-.03);c.lineTo(sx*(o.ex+.1),o.ey+.03)}c.stroke();E(c,o.ex+.2,o.ey+.12,.05,.07,'#8fd8ff');if(!o.bird){omouth(c,o.my+.06,.14,.17);E(c,0,o.my+.15,.08,.05,TONGUE)}}, // 🥱
- (c,o)=>{E(c,-o.ex,o.ey,.12,.14,'#fff');ln(c,.03);c.beginPath();c.ellipse(-o.ex,o.ey,.12,.14,0,0,7);c.stroke();E(c,-o.ex,o.ey,.06,.07,INK);eyeH(c,o.ex,o.ey+.02,.11);
+ (c,o)=>{brows(c,o.ex,o.ey-.3,.08,.14);eyes(c,'o',o.ex,o.ey,.12);if(!o.bird)frown(c,o.my,.14)},                                  // 😠
+ (c,o)=>{ln(c,.05);c.beginPath();for(const sx of[-1,1]){c.moveTo(sx*(o.ex-.14),o.ey-.34);c.quadraticCurveTo(sx*o.ex,o.ey-.45,sx*(o.ex+.14),o.ey-.36)}c.stroke();eyes(c,'o',o.ex,o.ey,.15);if(!o.bird)omouth(c,o.my+.04,.09,.11)}, // 😮
+ (c,o)=>{ln(c,.055);c.beginPath();for(const sx of[-1,1]){c.moveTo(sx*(o.ex-.17),o.ey-.06);c.lineTo(sx*(o.ex+.15),o.ey+.04);c.moveTo(sx*(o.ex-.17),o.ey+.1);c.lineTo(sx*(o.ex+.15),o.ey+.04)}c.stroke();E(c,o.ex+.26,o.ey+.12,.05,.07,'#8fd8ff');if(!o.bird){omouth(c,o.my+.06,.14,.17);E(c,0,o.my+.15,.08,.05,TONGUE)}}, // 🥱
+ (c,o)=>{E(c,-o.ex,o.ey,.2,.23,'#fff');ln(c,.035);c.beginPath();c.ellipse(-o.ex,o.ey,.2,.23,0,0,7);c.stroke();E(c,-o.ex+.03,o.ey+.03,.1,.12,INK);E(c,-o.ex+.07,o.ey-.02,.035,.035,'#fff');eyeH(c,o.ex,o.ey+.02,.11);
   if(!o.bird){grin(c,o.my-.04,.22,.15,0);c.beginPath();c.moveTo(.02,o.my+.06);c.lineTo(.02,o.my+.16);c.arc(.1,o.my+.16,.08,Math.PI,0,true);c.lineTo(.18,o.my+.06);c.closePath();c.fillStyle=TONGUE;c.fill()}}, // 🤪
  (c,o)=>{eyes(c,'o',o.ex,o.ey,.14);if(!o.bird)smile(c,o.my,.14)},                                                               // 🙂
  (c,o)=>{halo(c);eyes(c,'u',o.ex,o.ey,.14);if(!o.bird)smile(c,o.my,.18)},                                                         // 😇
