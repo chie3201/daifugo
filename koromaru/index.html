@@ -61,6 +61,9 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
 .rk .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rk .pt{font-variant-numeric:tabular-nums}
 .rk .dt{font-size:11px;color:var(--mut);font-weight:400}
+.rk .th{width:36px;height:51px;border-radius:7px;object-fit:cover;flex:0 0 auto;box-shadow:0 1px 4px #8a554840;cursor:pointer;background:#e3f2d3}
+.rk .th0{width:36px;flex:0 0 auto}
+#iov{z-index:35}#iov img{width:100%;border-radius:14px;box-shadow:var(--sh);display:block}
 .ov h2{font-size:36px}
 .big{font-size:44px;font-weight:800;color:var(--hot);line-height:1.1;font-variant-numeric:tabular-nums}
 .toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#b48f82e6;color:#fff;font-weight:800;padding:6px 16px;border-radius:99px;opacity:0;transition:opacity .3s;z-index:40;pointer-events:none;white-space:nowrap}
@@ -120,6 +123,7 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
  <button class="pri" id="againBtn">もう一回</button>
  <button id="homeBtn">ホームへ</button>
 </div></div>
+<div class="ov" id="iov"><div class="box"><h2 id="iovT" style="font-size:24px"></h2><p class="note" id="iovD"></p><img id="iovI" alt="最後の画面"><button id="iovX">とじる</button></div></div>
 <div class="ov" id="rov"><div class="box"><div class="rk" id="rk2"></div><button id="rkClose">とじる</button></div></div>
 <div class="toast" id="toast"></div>
 
@@ -240,14 +244,23 @@ let hist=ls('km-hist')||[];if(!hist.length&&best)hist=[{s:best,t:0}];
 let frs=ls('km-fr')||{};let lastT=0;
 function addFriend(c){if(!c||!c.name)return;const k=c.name;if(!frs[k]||frs[k].s<c.score)frs[k]={s:c.score,t:Date.now()};ls('km-fr',frs)}
 addFriend(chal);
-function addMine(sc){lastT=Date.now();hist.push({s:sc,t:lastT});hist.sort((a,b)=>b.s-a.s);hist=hist.slice(0,10);ls('km-hist',hist)}
+const IMGK=t=>'km-img-'+t;
+function getImg(t){try{return localStorage.getItem(IMGK(t))}catch(e){return null}}
+function snapImg(){try{render();const w=260,h=Math.round(w*CH/CW),t=document.createElement('canvas');t.width=w;t.height=h;t.getContext('2d').drawImage(cv,0,0,w,h);return t.toDataURL('image/jpeg',.72)}catch(e){return null}}
+function addMine(sc,img){lastT=Date.now();hist.push({s:sc,t:lastT});hist.sort((a,b)=>b.s-a.s);const drop=hist.slice(10);hist=hist.slice(0,10);ls('km-hist',hist);
+ for(const d of drop)try{localStorage.removeItem(IMGK(d.t))}catch(e){}
+ if(img&&hist.some(h=>h.t===lastT))try{localStorage.setItem(IMGK(lastT),img)}catch(e){}}
+function showImg(t){const h=hist.find(x=>x.t===t),src=getImg(t);if(!h||!src)return;const i=hist.indexOf(h);
+ $('#iovT').textContent=`${i+1}位　${h.s}点`;$('#iovD').textContent=md(h.t)?md(h.t)+' の最後の画面':'最後の画面';$('#iovI').src=src;$('#iov').classList.add('on')}
+$('#iovX').addEventListener('click',()=>$('#iov').classList.remove('on'));
+$('#iov').addEventListener('click',e=>{if(e.target.id==='iov')$('#iov').classList.remove('on')});
 const md=t=>{if(!t)return'';const d=new Date(t);return(d.getMonth()+1)+'/'+d.getDate()};
 function rank(el,tab){el.innerHTML=`<h3>🏆 ランキング</h3><div class="seg"><button data-t="me"${tab==='me'?' class="on"':''}>じぶん</button><button data-t="fr"${tab==='fr'?' class="on"':''}>友達</button></div><ol></ol><p class="note"></p>`;
  const ol=el.querySelector('ol'),nt=el.querySelector('.note');
- if(tab==='me'){ol.innerHTML=hist.length?hist.map((h,i)=>`<li class="${h.t&&h.t===lastT?'hl':''}"><span class="no">${i+1}</span><span class="nm">${h.s}点</span><span class="dt">${md(h.t)}</span></li>`).join(''):'<li><span class="nm">まだ記録がありません</span></li>';nt.textContent='この端末で遊んだ記録のトップ10です。'}
+ if(tab==='me'){ol.innerHTML=hist.length?hist.map((h,i)=>`<li class="${h.t&&h.t===lastT?'hl':''}"><span class="no">${i+1}</span>${(()=>{const im=h.t&&getImg(h.t);return im?`<img class="th" src="${im}" data-t="${h.t}" alt="最後の画面">`:'<span class="th0"></span>'})()}<span class="nm">${h.s}点</span><span class="dt">${md(h.t)}</span></li>`).join(''):'<li><span class="nm">まだ記録がありません</span></li>';nt.textContent='この端末で遊んだ記録のトップ10です。小さい画像を押すと、その回の最後の画面が見られます。';ol.querySelectorAll('img.th').forEach(im=>im.addEventListener('click',()=>showImg(+im.dataset.t)))}
  else{const me0=(me.name||'あなた');const list=Object.entries(frs).filter(([n])=>n!==me.name).map(([n,v])=>({n,s:v.s,me:0}));if(best)list.push({n:me0+'（あなた）',s:best,me:1});list.sort((a,b)=>b.s-a.s);
-  ol.innerHTML=list.length?list.slice(0,30).map((f,i)=>`<li class="${f.me?'hl':''}"><span class="no">${i+1}</span><span class="nm">${esc(f.n)}</span><span class="pt">${f.s}点</span></li>`).join(''):'<li><span class="nm">まだいません</span></li>';
-  nt.textContent='友達から届いた挑戦状・結果のリンクを開くと、その人のスコアがここに入ります。'}
+  ol.innerHTML=list.length?list.slice(0,30).map((f,i)=>`<li class="${f.me?'hl':''}"><span class="no">${i+1}</span>${(()=>{const im=f.me&&hist[0]&&getImg(hist[0].t);return im?`<img class="th" src="${im}" data-t="${hist[0].t}" alt="最後の画面">`:'<span class="th0"></span>'})()}<span class="nm">${esc(f.n)}</span><span class="pt">${f.s}点</span></li>`).join(''):'<li><span class="nm">まだいません</span></li>';
+  nt.textContent='友達から届いた挑戦状・結果のリンクを開くと、その人のスコアがここに入ります。';ol.querySelectorAll('img.th').forEach(im=>im.addEventListener('click',()=>showImg(+im.dataset.t)))}
  el.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>rank(el,b.dataset.t)))}
 function homeUI(){$('#nameIn').value=me.name||'';$('#bestHome').textContent=best?`あなたのベスト：${best}点`:'';
  if(chal){$('#chalHome').hidden=false;$('#chalHome').innerHTML=`${esc(chal.name)}さんから挑戦状！<br><b>${chal.score}点</b> をこえられるかな？`;$('#playBtn').textContent='挑戦する'}
@@ -334,7 +347,7 @@ cv.addEventListener('pointercancel',()=>{aiming=false});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||!running)return;if(e.key==='ArrowLeft')aimX=Math.max(0,aimX-12);else if(e.key==='ArrowRight')aimX=Math.min(CW,aimX+12);else if(e.key===' '||e.key==='ArrowDown')drop();else return;e.preventDefault()});
 
 /* ---------- flow ---------- */
-function gameOver(){over=true;running=false;const nb=score>best;if(nb){best=score;ls('km-best',best)}addMine(score);rank($('#rk1'),'me');
+function gameOver(){over=true;running=false;const nb=score>best;if(nb){best=score;ls('km-best',best)}addMine(score,snapImg());rank($('#rk1'),'me');
  setTimeout(()=>{$('#ovS').textContent=score+'点';$('#ovB').textContent=nb?'🎉 自己ベスト更新！':`ベスト ${best}点`;
   if(chal){const w=score>chal.score,dr=score===chal.score;$('#ovT').textContent=w?'かち！🎉':dr?'ひきわけ':'まけ…';
    $('#ovC').hidden=false;$('#ovC').innerHTML=`${esc(chal.name)}さん ${chal.score}点 vs あなた ${score}点`;$('#shareBtn').textContent=`${chal.name}さんに結果を送る`}
