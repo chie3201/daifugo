@@ -60,6 +60,7 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
 .rk li:nth-child(1) .no{background:#ffd76a}.rk li:nth-child(2) .no{background:#e3e3e3}.rk li:nth-child(3) .no{background:#efc6a0}
 .rk .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rk .pt{font-variant-numeric:tabular-nums}
+.rk .sd{min-height:34px;padding:0 9px;font-size:12px;border-radius:10px;box-shadow:none;background:var(--hot);color:#fff;flex:0 0 auto;white-space:nowrap}
 .rk .dt{font-size:11px;color:var(--mut);font-weight:400}
 .rk .th{width:36px;height:51px;border-radius:7px;object-fit:cover;flex:0 0 auto;box-shadow:0 1px 4px #8a554840;cursor:pointer;background:#e3f2d3}
 .rk .th0{width:36px;flex:0 0 auto}
@@ -96,8 +97,7 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
   <div class="best" id="bestHome"></div>
   <button id="rankBtn">🏆 ランキングを見る</button>
 <button id="helpBtn">📖 あそびかた</button>
-<a href="../games/" style="display:block;text-align:center;color:#8a5548;font-weight:800;font-size:14px;padding:6px">🎮 ほかのゲーム（ゲームいちらん）</a>
-  <p class="note">遊び終わったら「挑戦状を送る」で友達にリンクを送れます。友達は同じ順番の動物で、あなたのスコアに挑戦できます。</p>
+  <p class="note">遊び終わったら「挑戦状を送る」で、ランキングからは「📨 挑戦状」で友達にURLを送れます。友達は同じ順番の動物で、あなたのスコアに挑戦できます。</p>
  </div>
 </section>
 
@@ -249,7 +249,7 @@ addFriend(chal);
 const IMGK=t=>'km-img-'+t;
 function getImg(t){try{return localStorage.getItem(IMGK(t))}catch(e){return null}}
 function snapImg(){try{render();const w=260,h=Math.round(w*CH/CW),t=document.createElement('canvas');t.width=w;t.height=h;t.getContext('2d').drawImage(cv,0,0,w,h);return t.toDataURL('image/jpeg',.72)}catch(e){return null}}
-function addMine(sc,img){lastT=Date.now();hist.push({s:sc,t:lastT});hist.sort((a,b)=>b.s-a.s);const drop=hist.slice(10);hist=hist.slice(0,10);ls('km-hist',hist);
+function addMine(sc,img){lastT=Date.now();hist.push({s:sc,t:lastT,d:seed});hist.sort((a,b)=>b.s-a.s);const drop=hist.slice(10);hist=hist.slice(0,10);ls('km-hist',hist);
  for(const d of drop)try{localStorage.removeItem(IMGK(d.t))}catch(e){}
  if(img&&hist.some(h=>h.t===lastT))try{localStorage.setItem(IMGK(lastT),img)}catch(e){}}
 function showImg(t){const h=hist.find(x=>x.t===t),src=getImg(t);if(!h||!src)return;const i=hist.indexOf(h);
@@ -259,7 +259,7 @@ $('#iov').addEventListener('click',e=>{if(e.target.id==='iov')$('#iov').classLis
 const md=t=>{if(!t)return'';const d=new Date(t);return(d.getMonth()+1)+'/'+d.getDate()};
 function rank(el,tab){el.innerHTML=`<h3>🏆 ランキング</h3><div class="seg"><button data-t="me"${tab==='me'?' class="on"':''}>じぶん</button><button data-t="fr"${tab==='fr'?' class="on"':''}>友達</button></div><ol></ol><p class="note"></p>`;
  const ol=el.querySelector('ol'),nt=el.querySelector('.note');
- if(tab==='me'){ol.innerHTML=hist.length?hist.map((h,i)=>`<li class="${h.t&&h.t===lastT?'hl':''}"><span class="no">${i+1}</span>${(()=>{const im=h.t&&getImg(h.t);return im?`<img class="th" src="${im}" data-t="${h.t}" alt="最後の画面">`:'<span class="th0"></span>'})()}<span class="nm">${h.s}点</span><span class="dt">${md(h.t)}</span></li>`).join(''):'<li><span class="nm">まだ記録がありません</span></li>';nt.textContent='この端末で遊んだ記録のトップ10です。小さい画像を押すと、その回の最後の画面が見られます。';ol.querySelectorAll('img.th').forEach(im=>im.addEventListener('click',()=>showImg(+im.dataset.t)))}
+ if(tab==='me'){ol.innerHTML=hist.length?hist.map((h,i)=>`<li class="${h.t&&h.t===lastT?'hl':''}"><span class="no">${i+1}</span>${(()=>{const im=h.t&&getImg(h.t);return im?`<img class="th" src="${im}" data-t="${h.t}" alt="最後の画面">`:'<span class="th0"></span>'})()}<span class="nm">${h.s}点</span><span class="dt">${md(h.t)}</span>${h.d!=null?`<button class="sd" data-i="${i}">📨 挑戦状</button>`:''}</li>`).join(''):'<li><span class="nm">まだ記録がありません</span></li>';nt.textContent='この端末で遊んだ記録のトップ10です。小さい画像を押すと、その回の最後の画面が見られます。「📨 挑戦状」でその回のスコアで友達に挑戦状を送れます。';ol.querySelectorAll('button.sd').forEach(bt=>bt.addEventListener('click',()=>{const h=hist[+bt.dataset.i];if(h)openShare(chalURL(h.d,h.s),'挑戦状のURL',`ころまるで${h.s}点とったよ！同じ順番で遊べるから、この記録に挑戦してね`)}));ol.querySelectorAll('img.th').forEach(im=>im.addEventListener('click',()=>showImg(+im.dataset.t)))}
  else{const me0=(me.name||'あなた');const list=Object.entries(frs).filter(([n])=>n!==me.name).map(([n,v])=>({n,s:v.s,me:0}));if(best)list.push({n:me0+'（あなた）',s:best,me:1});list.sort((a,b)=>b.s-a.s);
   ol.innerHTML=list.length?list.slice(0,30).map((f,i)=>`<li class="${f.me?'hl':''}"><span class="no">${i+1}</span>${(()=>{const im=f.me&&hist[0]&&getImg(hist[0].t);return im?`<img class="th" src="${im}" data-t="${hist[0].t}" alt="最後の画面">`:'<span class="th0"></span>'})()}<span class="nm">${esc(f.n)}</span><span class="pt">${f.s}点</span></li>`).join(''):'<li><span class="nm">まだいません</span></li>';
   nt.textContent='友達から届いた挑戦状・結果のリンクを開くと、その人のスコアがここに入ります。';ol.querySelectorAll('img.th').forEach(im=>im.addEventListener('click',()=>showImg(+im.dataset.t)))}
@@ -355,14 +355,16 @@ function gameOver(){over=true;running=false;const nb=score>best;if(nb){best=scor
    $('#ovC').hidden=false;$('#ovC').innerHTML=`${esc(chal.name)}さん ${chal.score}点 vs あなた ${score}点`;$('#shareBtn').textContent=`${chal.name}さんに結果を送る`}
   else{$('#ovT').textContent='おしまい！';$('#ovC').hidden=true;$('#shareBtn').textContent='友達に挑戦状を送る'}
   $('#ov').classList.add('on')},600)}
-function shareURL(){return location.origin+location.pathname+'#c='+seed+'.'+score+'.'+encodeURIComponent(me.name||'友達')}
+function chalURL(sd,sc){return location.origin+location.pathname+'#c='+sd+'.'+sc+'.'+encodeURIComponent((me.name||$('#nameIn').value.trim()||'友達').slice(0,10))}
+function shareURL(){return chalURL(seed,score)}
+let shareTxt='';function openShare(u,ttl,txt){shareTxt=txt;$('#sovU').value=u;$('#sovT').textContent=ttl;$('#sovC').textContent='URLをコピー';$('#sovS').hidden=!navigator.share;$('#sov').classList.add('on')}
 function shareText(){return chal?`ころまる ${chal.name}さん${chal.score}点に${score}点で${score>chal.score?'勝ったよ！':'挑戦したよ！'}同じ順番で遊べるよ`:`ころまるで${score}点とったよ！同じ順番で遊べるから、この記録に挑戦してね`}
-$('#shareBtn').addEventListener('click',()=>{$('#sovU').value=shareURL();$('#sovT').textContent=chal?'結果のURL':'挑戦状のURL';$('#sovC').textContent='URLをコピー';$('#sovS').hidden=!navigator.share;$('#sov').classList.add('on')});
+$('#shareBtn').addEventListener('click',()=>openShare(shareURL(),chal?'結果のURL':'挑戦状のURL',shareText()));
 function copyTxt(u){const ta=$('#sovU');const fb=()=>{ta.focus();ta.select();ta.setSelectionRange(0,u.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}return ok?Promise.resolve():Promise.reject()};
  return (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(u).catch(fb):fb())}
 $('#sovC').addEventListener('click',()=>{const u=$('#sovU').value;copyTxt(u).then(()=>{$('#sovC').textContent='コピーしました！';toast('URLをコピーしました')}).catch(()=>{$('#sovU').select();toast('URLを長押ししてコピーしてね')})});
 $('#sovU').addEventListener('focus',()=>$('#sovU').select());
-$('#sovS').addEventListener('click',()=>{navigator.share({title:'ころまる',text:shareText(),url:$('#sovU').value}).catch(()=>{})});
+$('#sovS').addEventListener('click',()=>{navigator.share({title:'ころまる',text:shareTxt,url:$('#sovU').value}).catch(()=>{})});
 $('#sovX').addEventListener('click',()=>$('#sov').classList.remove('on'));
 $('#againBtn').addEventListener('click',newGame);
 function goHome(){running=false;over=false;paused=false;$('#ov').classList.remove('on');$('#pov').classList.remove('on');homeUI();show('home')}
@@ -383,7 +385,7 @@ document.addEventListener('dblclick',e=>{if(e.target.closest('#play'))e.preventD
 document.addEventListener('gesturestart',e=>e.preventDefault());
 }
 </script>
-<div class="hlp" id="hlp" role="dialog" aria-label="ころまるのあそびかた"><div class="in"><div class="hd"><h2>ころまるのあそびかた</h2><button id="helpX">とじる</button></div><div class="hc"><h3>きほん</h3><ul><li>画面を指でなぞって落とす場所を決め、指をはなすと動物が落ちます。</li><li>同じ動物どうしがくっつくと、ひとつ大きな動物に育ちます。</li><li>点線より上にはみ出したままになると、おしまいです。</li></ul></div><div class="hc"><h3>育つ順番と点数</h3><p style="font-size:20px;line-height:1.6">🐣›🐥›🐭›🐹›🐰›🐱›🐶›🐨›🐼›🐻›🐳</p><ul><li>大きい動物ができるほど、たくさん点がもらえます（🐥＝3点 … 🐳＝66点）。</li><li>🐳どうしをくっつけると、2匹とも消えて100点！</li></ul></div><div class="hc"><h3>友達とスコア勝負</h3><ul><li>終わったら「友達に挑戦状を送る」を押すとURLが出るので、コピーしてLINEなどで送ります。</li><li>友達は、あなたと同じ順番で落ちてくる動物でスコアに挑戦できます。</li><li>終わると勝ち負けが出て、「結果を送る」で返事ができます。</li></ul></div><div class="hc"><h3>ランキング</h3><ul><li><b>じぶん</b>：この端末でとったスコアのトップ10。</li><li><b>友達</b>：届いた挑戦状や結果のリンクを開くと、その人のスコアが入ります。</li><li>記録はそれぞれのスマホの中に保存されます。</li></ul></div><div class="hc"><h3>そのほか</h3><ul><li>右上の「ストップ」で一時停止できます。アプリを閉じたときも自動で止まります。</li></ul></div><button onclick="document.getElementById('hlp').classList.remove('on')">とじる</button></div></div>
+<div class="hlp" id="hlp" role="dialog" aria-label="ころまるのあそびかた"><div class="in"><div class="hd"><h2>ころまるのあそびかた</h2><button id="helpX">とじる</button></div><div class="hc"><h3>きほん</h3><ul><li>画面を指でなぞって落とす場所を決め、指をはなすと動物が落ちます。</li><li>同じ動物どうしがくっつくと、ひとつ大きな動物に育ちます。</li><li>点線より上にはみ出したままになると、おしまいです。</li></ul></div><div class="hc"><h3>育つ順番と点数</h3><p style="font-size:20px;line-height:1.6">🐣›🐥›🐭›🐹›🐰›🐱›🐶›🐨›🐼›🐻›🐳</p><ul><li>大きい動物ができるほど、たくさん点がもらえます（🐥＝3点 … 🐳＝66点）。</li><li>🐳どうしをくっつけると、2匹とも消えて100点！</li></ul></div><div class="hc"><h3>友達とスコア勝負</h3><ul><li>終わったら「友達に挑戦状を送る」を押すとURLが出るので、コピーしてLINEなどで送ります。</li><li>ホームの「ランキングを見る」→「じぶん」の「📨 挑戦状」からも、前の記録で挑戦状を送れます。</li><li>友達は、あなたと同じ順番で落ちてくる動物でスコアに挑戦できます。</li><li>終わると勝ち負けが出て、「結果を送る」で返事ができます。</li></ul></div><div class="hc"><h3>ランキング</h3><ul><li><b>じぶん</b>：この端末でとったスコアのトップ10。</li><li><b>友達</b>：届いた挑戦状や結果のリンクを開くと、その人のスコアが入ります。</li><li>記録はそれぞれのスマホの中に保存されます。</li></ul></div><div class="hc"><h3>そのほか</h3><ul><li>右上の「ストップ」で一時停止できます。アプリを閉じたときも自動で止まります。</li></ul></div><button onclick="document.getElementById('hlp').classList.remove('on')">とじる</button></div></div>
 <script>{const h=document.getElementById('hlp');document.getElementById('helpBtn').addEventListener('click',()=>{h.classList.add('on');h.scrollTop=0});document.getElementById('helpX').addEventListener('click',()=>h.classList.remove('on'))}</script>
 </body>
 </html>
