@@ -143,6 +143,7 @@ input[type=range]{accent-color:var(--acc);height:32px}
   <div id="props">
     <div id="colors" role="radiogroup" aria-label="色"></div>
     <div class="sl"><div id="dot"><i></i></div><label for="size">太さ</label><input type="range" id="size" min="1" max="80" value="4"></div>
+    <div class="sl" id="encWrap"><button class="tx" id="encBtn" aria-pressed="false">囲って塗る</button></div>
     <div class="sl" id="texWrap" hidden><span>質感</span><span id="texes"></span></div>
     <div class="sl" id="alphaWrap"><label for="alpha">濃さ</label><input type="range" id="alpha" min="5" max="100" value="100"></div>
   </div>
@@ -241,6 +242,7 @@ function syncProps() {
   $('alphaWrap').style.visibility = tool === 'eraser' ? 'hidden' : 'visible';
   $('size').closest('.sl').style.display = tool === 'fill' ? 'none' : '';
   $('texWrap').hidden = tool !== 'fill';
+  $('encWrap').hidden = tool === 'fill' || tool === 'eraser';
   renderTex();
   const d = Math.max(2, Math.min(36, t.size));
   const i = $('dot').firstElementChild;
@@ -252,6 +254,8 @@ const TEX = [['flat', 'べた'], ['pencil', 'えんぴつ'], ['crayon', 'クレ�
 let fillTex = 'flat';
 function renderTex() { $('texes').innerHTML = TEX.map(([k, n]) => `<button class="tx" data-x="${k}" aria-pressed="${k === fillTex}">${n}</button>`).join(''); }
 $('texWrap').addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (b) { fillTex = b.dataset.x; renderTex(); } });
+let encFill = false;
+$('encBtn').onclick = () => { encFill = !encFill; $('encBtn').setAttribute('aria-pressed', encFill); if (encFill) toast('線で囲むと、中も同じペンで塗れます'); };
 function setTool(id) {
   if (id === tool) return;
   if (id === 'fill') { const m = { pencil: 'pencil', crayon: 'crayon', water: 'water', marker: 'marker', pen: 'flat', fountain: 'flat' }[tool]; if (m) fillTex = m; }
@@ -474,10 +478,34 @@ function endStroke() {
   if (!S) return;
   drawIncr(true);
   if (S.tool !== 'eraser') {
+    if (encFill) fillLoop(S);
     mctx.save(); mctx.globalAlpha = S.alpha; mctx.drawImage(liveC, 0, 0, W, H); mctx.restore();
   }
   lctx.clearRect(0, 0, W, H); liveC.style.opacity = 1;
   record(S.box); S = null; hasInk = true; afterChange();
+}
+
+function fillLoop(st) {
+  const P = st.pts; if (P.length < 8) return;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, area = 0;
+  P.forEach((p, i) => { const q = P[(i + 1) % P.length]; area += p.x * q.y - q.x * p.y; x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); });
+  if (Math.abs(area) / 2 < 200) return;
+  const bx = Math.max(0, Math.floor(x0 * DPR)), by = Math.max(0, Math.floor(y0 * DPR));
+  const bw = Math.min(mainC.width, Math.ceil(x1 * DPR) + 1) - bx, bh = Math.min(mainC.height, Math.ceil(y1 * DPR) + 1) - by;
+  if (bw < 2 || bh < 2) return;
+  const c = document.createElement('canvas'); c.width = bw; c.height = bh;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.setTransform(DPR, 0, 0, DPR, -bx, -by);
+  x.beginPath(); P.forEach((p, i) => i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)); x.closePath();
+  x.fillStyle = st.color; x.fill();
+  const tex = { pencil: 'pencil', crayon: 'crayon', water: 'water' }[st.tool] || 'flat';
+  const img = x.getImageData(0, 0, bw, bh), D = img.data;
+  for (let yy = 0; yy < bh; yy++) for (let xx = 0; xx < bw; xx++) {
+    const k = (yy * bw + xx) * 4; if (!D[k + 3]) continue;
+    D[k + 3] = D[k + 3] * texAt(tex, xx + bx, yy + by);
+  }
+  x.putImageData(img, 0, 0);
+  mctx.save(); mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.globalAlpha = st.alpha; mctx.drawImage(c, bx, by); mctx.restore();
 }
 
 /* ---------- fill (塗りつぶし) ---------- */
