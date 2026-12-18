@@ -75,6 +75,8 @@ footer{background:var(--bar);border-top:1px solid var(--line);padding:0 8px 8px}
 .cc input{position:absolute;inset:-6px;opacity:0;width:44px;height:44px;cursor:pointer}
 .sl{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub)}
 .sl input{width:min(150px,26vw)}
+.tx{height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--chip);font-size:13px;margin:0 2px}
+.tx[aria-pressed=true]{background:var(--ink);color:var(--bar);border-color:var(--ink)}
 .stp{display:inline-flex;align-items:center;gap:3px;flex:none}
 .st{width:38px;height:38px;border-radius:10px;border:0;background:var(--chip);font-size:13px;padding:0}
 .st:active{background:var(--line)}
@@ -141,6 +143,7 @@ input[type=range]{accent-color:var(--acc);height:32px}
   <div id="props">
     <div id="colors" role="radiogroup" aria-label="色"></div>
     <div class="sl"><div id="dot"><i></i></div><label for="size">太さ</label><input type="range" id="size" min="1" max="80" value="4"></div>
+    <div class="sl" id="texWrap" hidden><span>質感</span><span id="texes"></span></div>
     <div class="sl" id="alphaWrap"><label for="alpha">濃さ</label><input type="range" id="alpha" min="5" max="100" value="100"></div>
   </div>
 </footer>
@@ -189,7 +192,7 @@ const TOOLS = [
   { id: 'pencil', name: 'えんぴつ', size: 4, alpha: 90 },
   { id: 'water', name: '水彩', size: 30, alpha: 60 },
   { id: 'crayon', name: 'クレヨン', size: 14, alpha: 90 },
-  { id: 'fill', name: '塗りつぶし', size: 0, alpha: 100 },
+  { id: 'fill', name: '塗りつぶし', short: '塗る', size: 0, alpha: 100 },
   { id: 'eraser', name: '消しゴム', size: 28, alpha: 100 },
   { id: 'sep' },
   { id: 'lasso', name: '投げ縄', sel: true },
@@ -220,7 +223,7 @@ function icon(t, c) {
 
 function renderTray() {
   $('tray').innerHTML = TOOLS.map(t => t.id === 'sep' ? '<div class="sep"></div>' :
-    `<button class="tool${t.sel ? ' sel' : ''}${t.id === tool ? ' on' : ''}" data-t="${t.id}" aria-pressed="${t.id === tool}" aria-label="${t.name}">${icon(t.id, color)}<small>${t.name}</small></button>`).join('');
+    `<button class="tool${t.sel ? ' sel' : ''}${t.id === tool ? ' on' : ''}" data-t="${t.id}" aria-pressed="${t.id === tool}" aria-label="${t.name}">${icon(t.id, color)}<small>${t.short || t.name}</small></button>`).join('');
 }
 function renderColors() {
   $('colors').innerHTML = COLORS.map(c => `<button class="sw${c === color ? ' on' : ''}" data-c="${c}" style="background:${c}" role="radio" aria-checked="${c === color}" aria-label="${c}"></button>`).join('') +
@@ -237,14 +240,21 @@ function syncProps() {
   shows.size && (shows.size(), shows.alpha());
   $('alphaWrap').style.visibility = tool === 'eraser' ? 'hidden' : 'visible';
   $('size').closest('.sl').style.display = tool === 'fill' ? 'none' : '';
+  $('texWrap').hidden = tool !== 'fill';
+  renderTex();
   const d = Math.max(2, Math.min(36, t.size));
   const i = $('dot').firstElementChild;
   i.style.width = i.style.height = d + 'px';
   i.style.background = tool === 'eraser' ? '#bbb' : color;
   i.style.opacity = tool === 'eraser' ? 1 : t.alpha / 100;
 }
+const TEX = [['flat', 'べた'], ['pencil', 'えんぴつ'], ['crayon', 'クレヨン'], ['water', '水彩'], ['marker', 'マーカー']];
+let fillTex = 'flat';
+function renderTex() { $('texes').innerHTML = TEX.map(([k, n]) => `<button class="tx" data-x="${k}" aria-pressed="${k === fillTex}">${n}</button>`).join(''); }
+$('texWrap').addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (b) { fillTex = b.dataset.x; renderTex(); } });
 function setTool(id) {
   if (id === tool) return;
+  if (id === 'fill') { const m = { pencil: 'pencil', crayon: 'crayon', water: 'water', marker: 'marker', pen: 'flat', fountain: 'flat' }[tool]; if (m) fillTex = m; }
   if (!TOOLS.find(t => t.id === id && t.sel)) commitFloat();
   tool = id; renderTray(); syncProps();
 }
@@ -471,6 +481,20 @@ function endStroke() {
 }
 
 /* ---------- fill (塗りつぶし) ---------- */
+function vnoise(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = grain(xi, yi), b = grain(xi + 1, yi), c = grain(xi, yi + 1), d = grain(xi + 1, yi + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function texAt(t, x, y) { // x,y device px → 0..1 coverage
+  const cx = x / DPR, cy = y / DPR;
+  if (t === 'pencil') { if (grain((cx / 1.5) | 0, (cy / 1.5) | 0) < 0.3) return 0; return (0.45 + 0.35 * Math.random()) * (0.7 + 0.3 * Math.sin((cx + cy) * 1.1)); }
+  if (t === 'crayon') { if (grain((cx / 1.5) | 0, (cy / 1.5) | 0) < 0.42) return 0.08; return 0.65 + 0.35 * vnoise(cx / 6, cy / 6); }
+  if (t === 'water') return 0.3 + 0.35 * vnoise(cx / 45, cy / 45) + 0.15 * vnoise(cx / 12, cy / 12);
+  if (t === 'marker') return 0.5 + 0.03 * Math.sin(cy * 0.2);
+  return 1;
+}
 function floodFill(px, py, hex, alpha) {
   const w = mainC.width, h = mainC.height;
   const sx = Math.floor(px * DPR), sy = Math.floor(py * DPR);
@@ -506,9 +530,12 @@ function floodFill(px, py, hex, alpha) {
   for (let y = y0; y <= y1; y++) { const row = y * w; let last = -1e9; for (let x = x0; x <= x1; x++) { if (M[row + x]) last = x; if (x - last <= g) E[row + x] = 1; } last = 1e9; for (let x = x1; x >= x0; x--) { if (M[row + x]) last = x; if (last - x <= g) E[row + x] = 1; } }
   const E2 = new Uint8Array(w * h);
   for (let x = x0; x <= x1; x++) { let last = -1e9; for (let y = y0; y <= y1; y++) { if (E[y * w + x]) last = y; if (y - last <= g) E2[y * w + x] = 1; } last = 1e9; for (let y = y1; y >= y0; y--) { if (E[y * w + x]) last = y; if (last - y <= g) E2[y * w + x] = 1; } }
-  const A = fa / 255;
+  const A0 = fa / 255, tx = fillTex;
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const i = y * w + x; if (!E2[i]) continue;
+    let A = A0 * texAt(tx, x, y);
+    if (tx === 'water' && M[i] && (!M[i - g * 2] || !M[i + g * 2] || !M[i - w * g * 2] || !M[i + w * g * 2])) A = Math.min(1, A + 0.25 * A0);
+    if (A <= 0) continue;
     const k = i * 4, ea = D[k + 3] / 255;
     if (M[i] && !clear) { // recolor: put the new colour on top
       const oa = A + ea * (1 - A);
