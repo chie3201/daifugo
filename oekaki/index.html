@@ -12,7 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f2f2f4,#141416);--bar:light-dark(#ffffff,#1f1f23);--ink:light-dark(#18181b,#f2f2f4);--sub:light-dark(#6b6b73,#a3a3ad);--line:light-dark(#e2e2e6,#34343a);--acc:#ff5a36;--chip:light-dark(#f2f2f4,#2b2b31)}
+:root{--bg:#f2f2f4;--bar:#fff;--ink:#18181b;--sub:#6b6b73;--line:#e2e2e6;--acc:#ff5a36;--chip:#f2f2f4}
+@supports (color:light-dark(#000,#fff)){:root{color-scheme:light dark;--bg:light-dark(#f2f2f4,#141416);--bar:light-dark(#ffffff,#1f1f23);--ink:light-dark(#18181b,#f2f2f4);--sub:light-dark(#6b6b73,#a3a3ad);--line:light-dark(#e2e2e6,#34343a);--acc:#ff5a36;--chip:light-dark(#f2f2f4,#2b2b31)}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -31,7 +32,7 @@ h1 span{color:var(--acc)}
 .lbl{display:inline}
 @media(max-width:400px){h1{display:none}}
 @media(max-width:520px){.lbl.h{display:none}h1{font-size:17px;margin-right:2px}header{gap:4px;padding:6px}.ib{padding:0 9px}}
-#stage{position:relative;overflow:hidden;background:light-dark(#d9d9de,#0b0b0d)}
+#stage{position:relative;overflow:hidden;background:#d9d9de;background:light-dark(#d9d9de,#0b0b0d)}
 #paper,#hint{touch-action:none}
 .card{touch-action:manipulation}
 #paper{position:absolute;left:0;top:0;background:#fff;transform-origin:0 0;box-shadow:0 0 0 1px #0001,0 8px 30px #0002}
@@ -188,6 +189,7 @@ const TOOLS = [
   { id: 'pencil', name: 'えんぴつ', size: 4, alpha: 90 },
   { id: 'water', name: '水彩', size: 30, alpha: 60 },
   { id: 'crayon', name: 'クレヨン', size: 14, alpha: 90 },
+  { id: 'fill', name: '塗りつぶし', size: 0, alpha: 100 },
   { id: 'eraser', name: '消しゴム', size: 28, alpha: 100 },
   { id: 'sep' },
   { id: 'lasso', name: '投げ縄', sel: true },
@@ -208,6 +210,7 @@ function icon(t, c) {
     case 'pencil': return `<svg viewBox="0 0 32 64"><rect x="9" y="20" width="14" height="46" ${b}/><rect x="9" y="20" width="4.6" height="46" fill="${c}" opacity=".85"/><polygon points="9,21 23,21 16,4" fill="#f1cfa6" stroke="${EDGE}"/><polygon points="13.8,10 18.2,10 16,4" fill="${c}"/></svg>`;
     case 'water': return `<svg viewBox="0 0 32 64"><rect x="12.5" y="30" width="7" height="36" rx="3" ${b}/><rect x="10.5" y="21" width="11" height="10" rx="1" fill="#c9c9cf" stroke="${EDGE}"/><path d="M10.5 21 C 10 13 14 6 16 2 C 18 6 22 13 21.5 21 Z" fill="${c}" stroke="${EDGE}"/></svg>`;
     case 'crayon': return `<svg viewBox="0 0 32 64"><rect x="8" y="18" width="16" height="48" rx="2" fill="${c}" stroke="${EDGE}"/><rect x="8" y="28" width="16" height="30" fill="#fff" opacity=".55"/><path d="M8 19 L12 7 L20 7 L24 19 Z" fill="${c}" stroke="${EDGE}"/></svg>`;
+    case 'fill': return `<svg viewBox="0 0 32 64"><rect x="13" y="30" width="6" height="36" rx="3" ${b}/><path d="M6 14 L16 4 L26 14 L16 30 Z" ${b}/><path d="M6 14 L26 14 L16 30 Z" fill="${c}"/><path d="M26 14 C 29 18 29 22 27 24 C 25 22 25 18 26 14 Z" fill="${c}"/></svg>`;
     case 'eraser': return `<svg viewBox="0 0 32 64"><rect x="7" y="20" width="18" height="46" rx="3" ${b}/><rect x="7" y="6" width="18" height="18" rx="4" fill="#ff9fb4" stroke="${EDGE}"/></svg>`;
     case 'lasso': return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 3"><path d="M7 18c-3-1-4-4-3-7 2-6 13-8 16-3 2 4-3 8-9 8"/><path d="M8 16c1 2 0 4-2 5" stroke-dasharray="0"/></svg>`;
     case 'rect': return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"><rect x="4" y="5" width="16" height="14" rx="1"/></svg>`;
@@ -233,6 +236,7 @@ function syncProps() {
   $('alpha').value = t.alpha;
   shows.size && (shows.size(), shows.alpha());
   $('alphaWrap').style.visibility = tool === 'eraser' ? 'hidden' : 'visible';
+  $('size').closest('.sl').style.display = tool === 'fill' ? 'none' : '';
   const d = Math.max(2, Math.min(36, t.size));
   const i = $('dot').firstElementChild;
   i.style.width = i.style.height = d + 'px';
@@ -284,18 +288,24 @@ function sizeCanvas(c, ctx) {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 }
 let inited = false;
-function init() {
-  const r = stage.getBoundingClientRect();
-  if (inited || r.width < 10 || r.height < 10) return;
+async function init() {
+  const r0 = stage.getBoundingClientRect();
+  if (inited || r0.width < 10 || r0.height < 10) return;
   inited = true;
-  W = Math.round(Math.min(2600, Math.max(1200, r.width * 2.5)));
-  H = Math.round(Math.min(2600, Math.max(1200, r.height * 2.5)));
-  DPR = Math.min(DPR0, Math.sqrt(10e6 / (W * H)));
+  let saved = null;
+  try { saved = await idbGet(); } catch (e) {}
+  const r = stage.getBoundingClientRect();
+  if (saved && saved.blob && saved.W && saved.H) { W = saved.W; H = saved.H; }
+  else {
+    W = Math.round(Math.min(2400, Math.max(1200, r.width * 2.5)));
+    H = Math.round(Math.min(2400, Math.max(1200, r.height * 2.5)));
+  }
+  DPR = Math.min(DPR0, Math.sqrt(11e6 / (W * H)));
   sizeCanvas(mainC, mctx); sizeCanvas(liveC, lctx);
   prevC.width = mainC.width; prevC.height = mainC.height;
   paper.style.width = W + 'px'; paper.style.height = H + 'px';
   V.s = 1; V.x = (r.width - W) / 2; V.y = (r.height - H) / 2; applyView();
-  restore();
+  restore(saved);
 }
 const ro = new ResizeObserver(() => { if (!inited) init(); else applyView(); });
 ro.observe(stage);
@@ -314,7 +324,7 @@ function record(c) {
   pctx.putImageData(after, d[0], d[1]);
   undoS.push({ d, before, after }); redoS = [];
   let tot = undoS.reduce((t, u) => t + u.before.data.length * 2, 0);
-  while (undoS.length > 1 && (tot > 120e6 || undoS.length > 50)) tot -= undoS.shift().before.data.length * 2;
+  while (undoS.length > 1 && (tot > 80e6 || undoS.length > 50)) tot -= undoS.shift().before.data.length * 2;
   updBtns();
 }
 function revert(c) { // put main back to the last recorded state in this area
@@ -356,9 +366,7 @@ function drawSaved(src, x, y, k) {
   };
   im.src = src;
 }
-async function restore() {
-  let v = null;
-  try { v = await idbGet(); } catch (e) {}
+function restore(v) {
   if (v && v.blob) return drawSaved(URL.createObjectURL(v.blob), 0, 0, v.dpr);
   let s = null;
   try { s = JSON.parse(localStorage.getItem('oekaki.v1') || 'null'); } catch (e) {}
@@ -460,6 +468,59 @@ function endStroke() {
   }
   lctx.clearRect(0, 0, W, H); liveC.style.opacity = 1;
   record(S.box); S = null; hasInk = true; afterChange();
+}
+
+/* ---------- fill (塗りつぶし) ---------- */
+function floodFill(px, py, hex, alpha) {
+  const w = mainC.width, h = mainC.height;
+  const sx = Math.floor(px * DPR), sy = Math.floor(py * DPR);
+  if (sx < 0 || sy < 0 || sx >= w || sy >= h) return;
+  const img = mctx.getImageData(0, 0, w, h), D = img.data;
+  const k0 = (sy * w + sx) * 4, r0 = D[k0], g0 = D[k0 + 1], b0 = D[k0 + 2], a0 = D[k0 + 3];
+  const n = parseInt(hex.slice(1), 16), fr = n >> 16 & 255, fg = n >> 8 & 255, fb = n & 255, fa = Math.round(alpha * 255);
+  const clear = a0 < 64;
+  if (!clear && Math.abs(r0 - fr) + Math.abs(g0 - fg) + Math.abs(b0 - fb) < 6 && Math.abs(a0 - fa) < 6) return;
+  const tol = 60;
+  const same = i => { const k = i * 4, a = D[k + 3]; if (clear) return a < 64; return a > 64 && Math.abs(D[k] - r0) <= tol && Math.abs(D[k + 1] - g0) <= tol && Math.abs(D[k + 2] - b0) <= tol; };
+  const M = new Uint8Array(w * h);
+  const st = [sx, sy];
+  let x0 = sx, x1 = sx, y0 = sy, y1 = sy;
+  while (st.length) {
+    const y = st.pop(), x = st.pop(), row = y * w;
+    if (M[row + x] || !same(row + x)) continue;
+    let l = x, r = x;
+    while (l > 0 && !M[row + l - 1] && same(row + l - 1)) l--;
+    while (r < w - 1 && !M[row + r + 1] && same(row + r + 1)) r++;
+    for (let i = l; i <= r; i++) M[row + i] = 1;
+    if (l < x0) x0 = l; if (r > x1) x1 = r; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    for (const ny of [y - 1, y + 1]) {
+      if (ny < 0 || ny >= h) continue;
+      const nr = ny * w; let prev = false;
+      for (let i = l; i <= r; i++) { const ok = !M[nr + i] && same(nr + i); if (ok && !prev) st.push(i, ny); prev = ok; }
+    }
+  }
+  // grow the area a little so it tucks under the soft edge of the lines
+  const g = Math.max(1, Math.round(DPR * 1.5));
+  x0 = Math.max(0, x0 - g); x1 = Math.min(w - 1, x1 + g); y0 = Math.max(0, y0 - g); y1 = Math.min(h - 1, y1 + g);
+  const E = new Uint8Array(w * h);
+  for (let y = y0; y <= y1; y++) { const row = y * w; let last = -1e9; for (let x = x0; x <= x1; x++) { if (M[row + x]) last = x; if (x - last <= g) E[row + x] = 1; } last = 1e9; for (let x = x1; x >= x0; x--) { if (M[row + x]) last = x; if (last - x <= g) E[row + x] = 1; } }
+  const E2 = new Uint8Array(w * h);
+  for (let x = x0; x <= x1; x++) { let last = -1e9; for (let y = y0; y <= y1; y++) { if (E[y * w + x]) last = y; if (y - last <= g) E2[y * w + x] = 1; } last = 1e9; for (let y = y1; y >= y0; y--) { if (E[y * w + x]) last = y; if (last - y <= g) E2[y * w + x] = 1; } }
+  const A = fa / 255;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const i = y * w + x; if (!E2[i]) continue;
+    const k = i * 4, ea = D[k + 3] / 255;
+    if (M[i] && !clear) { // recolor: put the new colour on top
+      const oa = A + ea * (1 - A);
+      D[k] = (fr * A + D[k] * ea * (1 - A)) / oa; D[k + 1] = (fg * A + D[k + 1] * ea * (1 - A)) / oa; D[k + 2] = (fb * A + D[k + 2] * ea * (1 - A)) / oa; D[k + 3] = oa * 255;
+    } else { // paint under what is already there
+      const oa = ea + A * (1 - ea); if (oa <= 0) continue;
+      D[k] = (D[k] * ea + fr * A * (1 - ea)) / oa; D[k + 1] = (D[k + 1] * ea + fg * A * (1 - ea)) / oa; D[k + 2] = (D[k + 2] * ea + fb * A * (1 - ea)) / oa; D[k + 3] = oa * 255;
+    }
+  }
+  mctx.putImageData(img, 0, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+  record({ x: x0 / DPR - 1, y: y0 / DPR - 1, w: (x1 - x0 + 1) / DPR + 2, h: (y1 - y0 + 1) / DPR + 2 });
+  hasInk = true; afterChange();
 }
 
 /* ---------- selection ---------- */
@@ -644,13 +705,13 @@ function touchDown(e) {
     lockTouch = true; startGesture(); return true;
   }
   if (lockTouch) return true;
-  if (penOnly && !cfg().sel && !(T.move && T.img)) { startGesture(); return true; }
+  if (penOnly && !cfg().sel && !(T.move && T.img)) return true; // one finger does nothing when drawing with Pencil (palm safe)
   return false;
 }
 liveC.addEventListener('pointermove', e => {
   if (e.pointerType !== 'touch' || !touches.has(e.pointerId)) return;
   touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (G) moveGesture();
+  if (G && !active) moveGesture();
 });
 function touchUp(e) {
   if (e.pointerType !== 'touch' || !touches.has(e.pointerId)) return;
@@ -671,13 +732,16 @@ liveC.addEventListener('pointerdown', e => {
     toast('Apple Pencilを見つけました。指では描かないようにしたよ');
   }
   if (e.pointerType === 'touch' && touchDown(e)) { e.preventDefault(); return; }
+  if (e.pointerType !== 'touch' && G) { G = null; lockTouch = true; }
   const r = liveC.getBoundingClientRect(), pt = ptOf(e, r);
   if (T.move && T.img) { mode = 'trace'; drag = { x: pt.x, y: pt.y, ox: T.x, oy: T.y }; }
   else if (cfg().sel) {
     if (inFloat(pt.x, pt.y)) { mode = 'move'; drag = { x: pt.x, y: pt.y, ox: float.dx, oy: float.dy }; }
     else { commitFloat(); mode = 'lasso'; lasso = { kind: tool, pts: [pt] }; }
   } else {
-    commitFloat(); mode = 'draw'; startStroke(pt);
+    commitFloat();
+    if (tool === 'fill') { mode = 'fill'; drag = pt; }
+    else { mode = 'draw'; startStroke(pt); }
   }
   active = { id: e.pointerId, r, touch: e.pointerType === 'touch' };
   try { liveC.setPointerCapture(e.pointerId); } catch (_) {}
@@ -695,6 +759,7 @@ liveC.addEventListener('pointermove', e => {
 function up(e) {
   if (!active || e.pointerId !== active.id) return;
   if (mode === 'draw') endStroke();
+  else if (mode === 'fill') { const pt = ptOf(e, active.r); if (Math.hypot(pt.x - drag.x, pt.y - drag.y) < 12 / V.s) floodFill(drag.x, drag.y, color, cfg().alpha / 100); }
   else if (mode === 'lasso') {
     const pts = lasso.kind === 'rect' ? rectPts(lasso.pts) : lasso.pts;
     lasso = null; makeFloat(pts); renderSel();
@@ -703,6 +768,7 @@ function up(e) {
 }
 liveC.addEventListener('pointerup', up);
 liveC.addEventListener('pointercancel', up);
+liveC.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
 stage.addEventListener('touchmove', e => { if (!e.target.closest('.card')) e.preventDefault(); }, { passive: false });
 document.addEventListener('gesturestart', e => { if (!e.target.closest || !e.target.closest('.card')) e.preventDefault(); });
 
@@ -747,7 +813,8 @@ $('saveBtn').onclick = () => {
   if (useT) { x.globalAlpha = T.op; if (T.gray) x.filter = 'grayscale(1)'; x.drawImage(T.img, (T.x - b.x) * DPR, (T.y - b.y) * DPR, T.img.naturalWidth * ts * DPR, T.img.naturalHeight * ts * DPR); x.filter = 'none'; x.globalAlpha = 1; }
   x.drawImage(mainC, b.x * DPR, b.y * DPR, c.width, c.height, 0, 0, c.width, c.height);
   $('prev').src = c.toDataURL('image/png');
-  lastBlob = null; c.toBlob(b => { lastBlob = b; }, 'image/png');
+  lastBlob = null; $('saveFile').disabled = true;
+  c.toBlob(b => { lastBlob = b; $('saveFile').disabled = false; }, 'image/png');
   $('saveFile').hidden = !downloads && window.parent !== window;
   $('saveModal').hidden = false;
 };
