@@ -137,7 +137,7 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
  <button class="pri" id="startBtn" hidden>スタート</button><button id="leaveBtn">やめる</button></div></div>
 <div class="ov" id="sov"><div class="box"><h2 id="sovT" style="font-size:22px">挑戦状のURL</h2><p class="note">下のURLをコピーして、LINEなどで友達に送ってね。</p><textarea id="sovU" readonly></textarea><button class="hot" id="sovC">URLをコピー</button><button id="sovS">ほかのアプリで送る</button><button id="sovX">とじる</button></div></div>
 <div class="ov" id="iov"><div class="box"><h2 id="iovT" style="font-size:24px"></h2><p class="note" id="iovD"></p><img id="iovI" alt="最後の画面"><button id="iovX">とじる</button></div></div>
-<div class="ov" id="rov"><div class="box"><div class="rk" id="rk2"></div><button id="rkClose">とじる</button></div></div>
+<div class="ov" id="rov"><div class="box"><div class="rk" id="rk2"></div><button id="rkClose">とじる</button><button id="rkReset" style="background:none;box-shadow:none;color:#b0857a;font-size:13px;min-height:36px">🗑 ランキングをリセット</button></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -486,6 +486,9 @@ $('#lovU').addEventListener('focus',()=>$('#lovU').select());
 addEventListener('hashchange',()=>{const c=parseChal();if(c){addFriend(c);if(!running){chal=c;homeUI()}}});
 $('#rankBtn').addEventListener('click',()=>{rank($('#rk2'),'me');$('#rov').classList.add('on')});
 $('#rkClose').addEventListener('click',()=>$('#rov').classList.remove('on'));
+$('#rkReset').addEventListener('click',()=>{if(!confirm('ランキングを全部消します（じぶん・友達・ベスト・画像）。\nもとに戻せません。いいですか？'))return;
+ try{for(const k of Object.keys(localStorage))if(k.startsWith('km-img-'))localStorage.removeItem(k);['km-hist','km-best','km-fr','km-coop'].forEach(k=>localStorage.removeItem(k))}catch(e){}
+ hist=[];frs={};best=0;lastT=0;rank($('#rk2'),'me');homeUI();toast('ランキングをリセットしました')});
 window.__km={get coop(){return coop},get turn(){return turn},get myTurn(){return myTurn()},get net(){return net},get balls(){return balls},get score(){return score},set aim(v){aimX=v},drop,get over(){return over},get clock(){return clock}};
 
 let lastTouch=0;document.addEventListener('touchend',e=>{if(!e.target.closest('#play')||e.target.closest('#stopBtn'))return;const n=Date.now();if(n-lastTouch<350)e.preventDefault();lastTouch=n},{passive:false});
