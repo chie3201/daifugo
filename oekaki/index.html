@@ -31,7 +31,9 @@ h1 span{color:var(--acc)}
 .lbl{display:inline}
 @media(max-width:400px){h1{display:none}}
 @media(max-width:520px){.lbl.h{display:none}h1{font-size:17px;margin-right:2px}header{gap:4px;padding:6px}.ib{padding:0 9px}}
-#stage{position:relative;overflow:hidden;background:light-dark(#d9d9de,#0b0b0d);touch-action:none}
+#stage{position:relative;overflow:hidden;background:light-dark(#d9d9de,#0b0b0d)}
+#paper,#hint{touch-action:none}
+.card{touch-action:manipulation}
 #paper{position:absolute;left:0;top:0;background:#fff;transform-origin:0 0;box-shadow:0 0 0 1px #0001,0 8px 30px #0002}
 #paper canvas,#trace{position:absolute;left:0;top:0;touch-action:none}
 #trace{max-width:none;transform-origin:0 0}
@@ -701,8 +703,8 @@ function up(e) {
 }
 liveC.addEventListener('pointerup', up);
 liveC.addEventListener('pointercancel', up);
-stage.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
-document.addEventListener('gesturestart', e => e.preventDefault());
+stage.addEventListener('touchmove', e => { if (!e.target.closest('.card')) e.preventDefault(); }, { passive: false });
+document.addEventListener('gesturestart', e => { if (!e.target.closest || !e.target.closest('.card')) e.preventDefault(); });
 
 function syncFinger() {
   $('fingerBtn').setAttribute('aria-pressed', penOnly);
