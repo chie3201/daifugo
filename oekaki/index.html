@@ -45,7 +45,7 @@ h1 span{color:var(--acc)}
 #selbar .ib{padding:0 10px;height:40px;flex:none}
 #tpanel{bottom:10px;width:min(440px,calc(100% - 16px));display:grid;gap:8px;padding:12px}
 #tpanel .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-#tpanel .row>span{width:4.5em;color:var(--sub);font-size:14px}
+#tpanel .row>span:first-child{width:4.5em;color:var(--sub);font-size:14px}
 #tpanel input[type=range]{flex:1}
 .tg{height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--chip);font-size:14px}
 .tg[aria-pressed=true]{background:var(--ink);color:var(--bar);border-color:var(--ink)}
@@ -71,7 +71,12 @@ footer{background:var(--bar);border-top:1px solid var(--line);padding:0 8px 8px}
 .cc{flex:none;width:32px;height:32px;border-radius:50%;position:relative;overflow:hidden;background:conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red);border:2px solid #0002}
 .cc input{position:absolute;inset:-6px;opacity:0;width:44px;height:44px;cursor:pointer}
 .sl{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub)}
-.sl input{width:min(150px,30vw)}
+.sl input{width:min(150px,26vw)}
+.stp{display:inline-flex;align-items:center;gap:3px;flex:none}
+.st{width:38px;height:38px;border-radius:10px;border:0;background:var(--chip);font-size:13px;padding:0}
+.st:active{background:var(--line)}
+.stp output{min-width:3em;text-align:center;font-variant-numeric:tabular-nums;color:var(--ink);font-size:14px}
+@media(max-width:520px){.sl input,#dot{display:none}.sl{gap:4px}.st{width:34px;height:34px}#props{gap:6px 12px}}
 #dot{width:36px;height:36px;display:grid;place-items:center;flex:none}
 #dot i{display:block;border-radius:50%;background:#000}
 input[type=range]{accent-color:var(--acc);height:32px}
@@ -224,6 +229,7 @@ function syncProps() {
   if (sel) return;
   $('size').value = t.size;
   $('alpha').value = t.alpha;
+  shows.size && (shows.size(), shows.alpha());
   $('alphaWrap').style.visibility = tool === 'eraser' ? 'hidden' : 'visible';
   const d = Math.max(2, Math.min(36, t.size));
   const i = $('dot').firstElementChild;
@@ -244,6 +250,29 @@ $('colors').addEventListener('input', e => { if (e.target.id === 'custom') { col
 $('colors').addEventListener('change', e => { if (e.target.id === 'custom') setColor(e.target.value); });
 $('size').addEventListener('input', e => { cfg().size = +e.target.value; syncProps(); });
 $('alpha').addEventListener('input', e => { cfg().alpha = +e.target.value; syncProps(); });
+
+/* ---------- ▼ ▲ steppers ---------- */
+const shows = {};
+function stepper(id, unit) {
+  const inp = $(id), wrap = document.createElement('span'), v = document.createElement('output');
+  wrap.className = 'stp';
+  const show = () => { v.textContent = inp.value + unit; };
+  const mk = (t, d) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'st'; b.textContent = t;
+    b.setAttribute('aria-label', d > 0 ? '1ふやす' : '1へらす');
+    let tm = 0;
+    const go = () => { inp.value = Math.max(+inp.min, Math.min(+inp.max, +inp.value + d)); inp.dispatchEvent(new Event('input', { bubbles: true })); };
+    b.addEventListener('pointerdown', e => { e.preventDefault(); go(); tm = setTimeout(function r() { go(); tm = setTimeout(r, 60); }, 400); });
+    for (const x of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(x, () => clearTimeout(tm));
+    b.addEventListener('click', e => { if (e.detail === 0) go(); });
+    return b;
+  };
+  inp.addEventListener('input', show);
+  inp.after(wrap); wrap.append(mk('▼', -1), v, mk('▲', 1)); show();
+  shows[id] = show;
+}
+stepper('size', ''); stepper('alpha', '%'); stepper('tOp', '%'); stepper('tSize', '%');
 
 /* ---------- canvas size ---------- */
 const prevC = document.createElement('canvas'), pctx = prevC.getContext('2d', { willReadFrequently: true });
@@ -536,7 +565,7 @@ function loadTrace(file) {
     const vw = r.width / V.s, vh = r.height / V.s, vx = -V.x / V.s, vy = -V.y / V.s;
     T.img = im; T.fit = Math.min(vw / im.width, vh / im.height); T.size = 1; T.show = true;
     T.x = vx + (vw - im.width * T.fit) / 2; T.y = vy + (vh - im.height * T.fit) / 2;
-    $('tSize').value = 100; $('tHide').setAttribute('aria-pressed', 'false');
+    $('tSize').value = 100; shows.tSize(); $('tHide').setAttribute('aria-pressed', 'false');
     drawTrace(); $('tpanel').hidden = false; $('traceBtn').classList.add('on');
     toast('上からなぞって描いてね');
   };
