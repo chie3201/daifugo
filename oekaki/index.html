@@ -150,6 +150,7 @@ input[type=range]{accent-color:var(--acc);height:32px}
     <div class="sl"><div id="dot"><i></i></div><label for="size">太さ</label><input type="range" id="size" min="1" max="80" value="4"></div>
     <div class="sl" id="encWrap"><button class="tx" id="encBtn" aria-pressed="false">囲って塗る</button></div>
     <div class="sl" id="texWrap" hidden><span>質感</span><span id="texes"></span></div>
+    <div class="sl" id="gapWrap" hidden><span>すき間をふさぐ</span><span id="gaps"></span></div>
     <div class="sl" id="alphaWrap"><label for="alpha">濃さ</label><input type="range" id="alpha" min="5" max="100" value="100"></div>
   </div>
 </footer>
@@ -246,7 +247,7 @@ function syncProps() {
   shows.size && (shows.size(), shows.alpha());
   $('alphaWrap').style.visibility = tool === 'eraser' ? 'hidden' : 'visible';
   $('size').closest('.sl').style.display = tool === 'fill' ? 'none' : '';
-  $('texWrap').hidden = tool !== 'fill';
+  $('texWrap').hidden = $('gapWrap').hidden = tool !== 'fill';
   $('encWrap').hidden = tool === 'fill' || tool === 'eraser';
   renderTex();
   const d = Math.max(2, Math.min(36, t.size));
@@ -256,8 +257,10 @@ function syncProps() {
   i.style.opacity = tool === 'eraser' ? 1 : t.alpha / 100;
 }
 const TEX = [['flat', 'べた'], ['pencil', 'えんぴつ'], ['crayon', 'クレヨン'], ['water', '水彩'], ['marker', 'マーカー']];
-let fillTex = 'flat';
-function renderTex() { $('texes').innerHTML = TEX.map(([k, n]) => `<button class="tx" data-x="${k}" aria-pressed="${k === fillTex}">${n}</button>`).join(''); }
+let fillTex = 'flat', fillGap = 'm';
+const GAPS = { none: 0, s: 3, m: 6, l: 12 }, GAPN = [['none', 'なし'], ['s', '小'], ['m', '中'], ['l', '大']];
+function renderTex() { $('gaps').innerHTML = GAPN.map(([k, n]) => `<button class="tx" data-g="${k}" aria-pressed="${k === fillGap}">${n}</button>`).join(''); $('texes').innerHTML = TEX.map(([k, n]) => `<button class="tx" data-x="${k}" aria-pressed="${k === fillTex}">${n}</button>`).join(''); }
+$('gapWrap').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b) { fillGap = b.dataset.g; renderTex(); } });
 $('texWrap').addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (b) { fillTex = b.dataset.x; renderTex(); } });
 let encFill = false;
 $('encBtn').onclick = () => { encFill = !encFill; $('encBtn').setAttribute('aria-pressed', encFill); if (encFill) toast('線で囲むと、中も同じペンで塗れます'); };
@@ -538,32 +541,59 @@ function floodFill(px, py, hex, alpha) {
   const n = parseInt(hex.slice(1), 16), fr = n >> 16 & 255, fg = n >> 8 & 255, fb = n & 255, fa = Math.round(alpha * 255);
   const clear = a0 < 64;
   if (!clear && Math.abs(r0 - fr) + Math.abs(g0 - fg) + Math.abs(b0 - fb) < 6 && Math.abs(a0 - fa) < 6) return;
-  const tol = 60;
-  const same = i => { const k = i * 4, a = D[k + 3]; if (clear) return a < 64; return a > 64 && Math.abs(D[k] - r0) <= tol && Math.abs(D[k + 1] - g0) <= tol && Math.abs(D[k + 2] - b0) <= tol; };
-  const M = new Uint8Array(w * h);
-  const st = [sx, sy];
+  const tol = 60, N = w * h;
+  const same = i => { const k = i * 4, a = D[k + 3]; if (clear) return a < 40; return a > 64 && Math.abs(D[k] - r0) <= tol && Math.abs(D[k + 1] - g0) <= tol && Math.abs(D[k + 2] - b0) <= tol; };
+  const OK = new Uint8Array(N); for (let i = 0; i < N; i++) OK[i] = same(i) ? 1 : 0;
   let x0 = sx, x1 = sx, y0 = sy, y1 = sy;
-  while (st.length) {
-    const y = st.pop(), x = st.pop(), row = y * w;
-    if (M[row + x] || !same(row + x)) continue;
-    let l = x, r = x;
-    while (l > 0 && !M[row + l - 1] && same(row + l - 1)) l--;
-    while (r < w - 1 && !M[row + r + 1] && same(row + r + 1)) r++;
-    for (let i = l; i <= r; i++) M[row + i] = 1;
-    if (l < x0) x0 = l; if (r > x1) x1 = r; if (y < y0) y0 = y; if (y > y1) y1 = y;
-    for (const ny of [y - 1, y + 1]) {
-      if (ny < 0 || ny >= h) continue;
-      const nr = ny * w; let prev = false;
-      for (let i = l; i <= r; i++) { const ok = !M[nr + i] && same(nr + i); if (ok && !prev) st.push(i, ny); prev = ok; }
+  function flood(pass) {
+    const M = new Uint8Array(N), st = [sx, sy];
+    while (st.length) {
+      const y = st.pop(), x = st.pop(), row = y * w;
+      if (M[row + x] || !pass[row + x]) continue;
+      let l = x, r = x;
+      while (l > 0 && !M[row + l - 1] && pass[row + l - 1]) l--;
+      while (r < w - 1 && !M[row + r + 1] && pass[row + r + 1]) r++;
+      M.fill(1, row + l, row + r + 1);
+      if (l < x0) x0 = l; if (r > x1) x1 = r; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      for (const ny of [y - 1, y + 1]) {
+        if (ny < 0 || ny >= h) continue;
+        const nr = ny * w; let prev = false;
+        for (let i = l; i <= r; i++) { const ok = !M[nr + i] && pass[nr + i]; if (ok && !prev) st.push(i, ny); prev = ok; }
+      }
+    }
+    return M;
+  }
+  // grow M by up to n steps through pixels where allow(i) is true, never jumping over anything
+  function grow(M, n, allow, diag) {
+    let fr = [];
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * w + x; if (M[i] && ((x > 0 && !M[i - 1]) || (x < w - 1 && !M[i + 1]) || (y > 0 && !M[i - w]) || (y < h - 1 && !M[i + w]))) fr.push(i); }
+    for (let s = 0; s < n && fr.length; s++) {
+      const nx = [];
+      for (const i of fr) {
+        const x = i % w, y = (i - x) / w;
+        const nb = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1];
+        if (diag && x > 0 && x < w - 1 && y > 0 && y < h - 1) nb.push(i - w - 1, i - w + 1, i + w - 1, i + w + 1);
+        for (const j of nb) if (j >= 0 && !M[j] && allow(j)) { M[j] = 2; nx.push(j); const jx = j % w, jy = (j - jx) / w; if (jx < x0) x0 = jx; if (jx > x1) x1 = jx; if (jy < y0) y0 = jy; if (jy > y1) y1 = jy; }
+      }
+      fr = nx;
     }
   }
-  // grow the area a little so it tucks under the soft edge of the lines
+  // close small gaps in the lines: treat pixels near a line as a wall, fill, then grow back
+  const R = Math.round(GAPS[fillGap] * DPR);
+  let M = null;
+  if (R > 0) {
+    const H1 = new Uint8Array(N), WALL = new Uint8Array(N);
+    for (let y = 0; y < h; y++) { const row = y * w; let last = -1e9; for (let x = 0; x < w; x++) { if (!OK[row + x]) last = x; if (x - last <= R) H1[row + x] = 1; } last = 1e9; for (let x = w - 1; x >= 0; x--) { if (!OK[row + x]) last = x; if (last - x <= R) H1[row + x] = 1; } }
+    for (let x = 0; x < w; x++) { let last = -1e9; for (let y = 0; y < h; y++) { if (H1[y * w + x]) last = y; if (y - last <= R) WALL[y * w + x] = 1; } last = 1e9; for (let y = h - 1; y >= 0; y--) { if (H1[y * w + x]) last = y; if (last - y <= R) WALL[y * w + x] = 1; } }
+    for (let i = 0; i < N; i++) WALL[i] = WALL[i] ? 0 : 1;
+    if (WALL[sy * w + sx]) { M = flood(WALL); grow(M, R + 2, j => OK[j], true); }
+  }
+  if (!M) M = flood(OK);
+  // tuck the paint a little under the soft edge of the lines (only into line pixels)
   const g = Math.max(1, Math.round(DPR * 1.5));
-  x0 = Math.max(0, x0 - g); x1 = Math.min(w - 1, x1 + g); y0 = Math.max(0, y0 - g); y1 = Math.min(h - 1, y1 + g);
-  const E = new Uint8Array(w * h);
-  for (let y = y0; y <= y1; y++) { const row = y * w; let last = -1e9; for (let x = x0; x <= x1; x++) { if (M[row + x]) last = x; if (x - last <= g) E[row + x] = 1; } last = 1e9; for (let x = x1; x >= x0; x--) { if (M[row + x]) last = x; if (last - x <= g) E[row + x] = 1; } }
-  const E2 = new Uint8Array(w * h);
-  for (let x = x0; x <= x1; x++) { let last = -1e9; for (let y = y0; y <= y1; y++) { if (E[y * w + x]) last = y; if (y - last <= g) E2[y * w + x] = 1; } last = 1e9; for (let y = y1; y >= y0; y--) { if (E[y * w + x]) last = y; if (last - y <= g) E2[y * w + x] = 1; } }
+  const E2 = M.slice();
+  grow(E2, g, j => !OK[j] && D[j * 4 + 3] > 0);
+  x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(w - 1, x1); y1 = Math.min(h - 1, y1);
   const A0 = fa / 255, tx = fillTex;
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const i = y * w + x; if (!E2[i]) continue;
