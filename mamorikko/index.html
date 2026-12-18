@@ -263,14 +263,6 @@ function makeSprites(){
  mk('crown',10,6,A=>{A.p([[0,6],[0,0],[3,3],[5,0],[7,3],[10,0],[10,6]],'#ffe14a')});
 }
 makeSprites();
-// 見分けやすくする「ふちどり」：自分=緑、敵=赤、アイテム=黄色、攻撃=白
-function halo(s,col){const w=s.width+2,h=s.height+2,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(s,1,1);
- const im=x.getImageData(0,0,w,h),d=im.data,m=new Uint8Array(w*h),cc=[parseInt(col.slice(1,3),16),parseInt(col.slice(3,5),16),parseInt(col.slice(5,7),16)];
- for(let j=0;j<h;j++)for(let i=0;i<w;i++){if(d[(j*w+i)*4+3])continue;let n=0;for(let b=-1;b<=1&&!n;b++)for(let a=-1;a<=1;a++){const X=i+a,Y=j+b;if(X>=0&&Y>=0&&X<w&&Y<h&&d[(Y*w+X)*4+3]>0){n=1;break}}m[j*w+i]=n}
- for(let k=0;k<w*h;k++)if(m[k]){d[k*4]=cc[0];d[k*4+1]=cc[1];d[k*4+2]=cc[2];d[k*4+3]=255}x.putImageData(im,0,0);c.hw=s.hw+PX;c.hh=s.hh+PX;return c}
-for(const[ks,col]of[[['ship','wing'],'#4aff5a'],[['drone','dart','tank','crab','worm','wseg','ufo','hawk'],'#ff3a5a'],[['heart','mag','bomb','rare'],'#ffe14a'],[['g1','g2','g3'],'#ffffff'],
- [['blast','star','hm','cut','mine','gat','blade','fire','flame','meteor','aqua','bub','plasma'],'#ffffff'],[['eb'],'#ffffff']])
- for(const k of ks)for(const v of[k,k+'L'])if(SPR[v])SPR[v]=SPR[v].map(c=>halo(c,col));
 function makeSprites2(){}
 
 /* ---------- 島の地図（ステージごとに、ちがう島になる） ---------- */
@@ -294,23 +286,23 @@ const ihash=(x,y)=>{let h=(x*374761393+y*668265263)|0;h=(h^(h>>>13))*1274126177|
 // 島のかざり（ドット絵）
 const DEC={};
 function makeDecor(){
- DEC.tree=pix(10,12,A=>{A.r(4,8,2,4,'#8a5a3a');A.e(5,5,5,5,'#3a9a3a');A.e(4,4,3,2.6,'#6ad05a');A.d(3,3,'#b8f0a0')});
- DEC.tree2=pix(8,10,A=>{A.r(3,7,2,3,'#8a5a3a');A.e(4,4,4,4,'#2a8a3a');A.e(3,3,2,2,'#5ac05a')});
+ DEC.tree=pix(10,12,A=>{A.r(4,8,2,4,'#8a5a3a');A.e(5,5,5,5,'#3a9a3a');A.e(4,4,3,2.6,'#6ad05a');A.d(3,3,'#b8f0a0')},null);
+ DEC.tree2=pix(8,10,A=>{A.r(3,7,2,3,'#8a5a3a');A.e(4,4,4,4,'#2a8a3a');A.e(3,3,2,2,'#5ac05a')},null);
  DEC.flw=pix(3,3,A=>{A.r(1,0,1,3,'#ffffff');A.r(0,1,3,1,'#ffffff');A.d(1,1,'#ffd84a')},null);
  DEC.flw2=pix(3,3,A=>{A.r(1,0,1,3,'#ff7ab0');A.r(0,1,3,1,'#ff7ab0');A.d(1,1,'#fff')},null);
- DEC.rock=pix(8,6,A=>{A.e(4,3.5,4,2.8,'#a8a090');A.e(3,2.5,2,1.2,'#e0dccf')});
- DEC.cactus=pix(8,12,A=>{A.r(3,0,3,12,'#3aa05a');A.r(0,4,2,4,'#3aa05a');A.r(0,7,3,1,'#3aa05a');A.r(6,3,2,4,'#3aa05a');A.r(5,6,2,1,'#3aa05a');A.r(4,1,1,10,'#6ad08a');A.d(4,0,'#ff7ab0')});
- DEC.bush=pix(8,5,A=>{A.e(4,3,4,2.5,'#b08a40');A.d(2,2,'#d8b060');A.d(5,1,'#d8b060')});
- DEC.bone=pix(7,4,A=>{A.r(1,1,5,2,'#f4f0e0');A.r(0,0,2,2,'#f4f0e0');A.r(0,2,2,2,'#f4f0e0');A.r(5,0,2,2,'#f4f0e0');A.r(5,2,2,2,'#f4f0e0')});
- DEC.pine=pix(10,14,A=>{A.r(4,11,2,3,'#6a4a3a');A.p([[5,0],[9,6],[1,6]],'#2a7a5a');A.p([[5,3],[10,11],[0,11]],'#2a7a5a');A.p([[5,0],[7,3],[3,3]],'#ffffff');A.r(2,9,6,1,'#ffffff');A.r(1,6,3,1,'#ffffff');A.r(6,6,3,1,'#ffffff')});
- DEC.snowman=pix(8,11,A=>{A.e(4,7.5,4,3.5,'#ffffff');A.e(4,3,3,3,'#ffffff');A.d(3,2,OL);A.d(5,2,OL);A.d(4,3,'#ff8a3d');A.r(1,5,6,1,'#ff4a6a')});
- DEC.ice=pix(6,6,A=>{A.p([[3,0],[6,3],[3,6],[0,3]],'#bfeaff');A.d(2,2,'#fff')});
+ DEC.rock=pix(8,6,A=>{A.e(4,3.5,4,2.8,'#a8a090');A.e(3,2.5,2,1.2,'#e0dccf')},null);
+ DEC.cactus=pix(8,12,A=>{A.r(3,0,3,12,'#3aa05a');A.r(0,4,2,4,'#3aa05a');A.r(0,7,3,1,'#3aa05a');A.r(6,3,2,4,'#3aa05a');A.r(5,6,2,1,'#3aa05a');A.r(4,1,1,10,'#6ad08a');A.d(4,0,'#ff7ab0')},null);
+ DEC.bush=pix(8,5,A=>{A.e(4,3,4,2.5,'#b08a40');A.d(2,2,'#d8b060');A.d(5,1,'#d8b060')},null);
+ DEC.bone=pix(7,4,A=>{A.r(1,1,5,2,'#f4f0e0');A.r(0,0,2,2,'#f4f0e0');A.r(0,2,2,2,'#f4f0e0');A.r(5,0,2,2,'#f4f0e0');A.r(5,2,2,2,'#f4f0e0')},null);
+ DEC.pine=pix(10,14,A=>{A.r(4,11,2,3,'#6a4a3a');A.p([[5,0],[9,6],[1,6]],'#2a7a5a');A.p([[5,3],[10,11],[0,11]],'#2a7a5a');A.p([[5,0],[7,3],[3,3]],'#ffffff');A.r(2,9,6,1,'#ffffff');A.r(1,6,3,1,'#ffffff');A.r(6,6,3,1,'#ffffff')},null);
+ DEC.snowman=pix(8,11,A=>{A.e(4,7.5,4,3.5,'#ffffff');A.e(4,3,3,3,'#ffffff');A.d(3,2,OL);A.d(5,2,OL);A.d(4,3,'#ff8a3d');A.r(1,5,6,1,'#ff4a6a')},null);
+ DEC.ice=pix(6,6,A=>{A.p([[3,0],[6,3],[3,6],[0,3]],'#bfeaff');A.d(2,2,'#fff')},null);
  DEC.dead=pix(9,11,A=>{A.r(4,3,1,8,'#1a1010');A.r(1,2,3,1,'#1a1010');A.r(1,0,1,2,'#1a1010');A.r(5,4,3,1,'#1a1010');A.r(7,2,1,2,'#1a1010')},null);
- DEC.obs=pix(8,7,A=>{A.p([[4,0],[8,5],[6,7],[1,7],[0,4]],'#2a1a2a');A.r(3,2,1,3,'#8a3a5a')});
+ DEC.obs=pix(8,7,A=>{A.p([[4,0],[8,5],[6,7],[1,7],[0,4]],'#2a1a2a');A.r(3,2,1,3,'#8a3a5a')},null);
  DEC.lav=pix(4,3,A=>{A.e(2,1.5,2,1.5,'#ffe14a')},null);
- DEC.crys=pix(6,10,A=>{A.p([[3,0],[6,4],[5,10],[1,10],[0,4]],'#7af0ff');A.p([[3,1],[4,4],[3,9],[2,4]],'#e0ffff')},'#2a1a6a');
- DEC.crys2=pix(6,10,A=>{A.p([[3,0],[6,4],[5,10],[1,10],[0,4]],'#ff8ae0');A.p([[3,1],[4,4],[3,9],[2,4]],'#ffe0f8')},'#2a1a6a');
- DEC.mush=pix(8,8,A=>{A.e(4,3,4,3,'#ff7ab0');A.r(3,5,2,3,'#f0e8ff');A.d(2,2,'#fff');A.d(5,1,'#fff')});
+ DEC.crys=pix(6,10,A=>{A.p([[3,0],[6,4],[5,10],[1,10],[0,4]],'#7af0ff');A.p([[3,1],[4,4],[3,9],[2,4]],'#e0ffff')},null);
+ DEC.crys2=pix(6,10,A=>{A.p([[3,0],[6,4],[5,10],[1,10],[0,4]],'#ff8ae0');A.p([[3,1],[4,4],[3,9],[2,4]],'#ffe0f8')},null);
+ DEC.mush=pix(8,8,A=>{A.e(4,3,4,3,'#ff7ab0');A.r(3,5,2,3,'#f0e8ff');A.d(2,2,'#fff');A.d(5,1,'#fff')},null);
  DEC.twk=pix(3,3,A=>{A.r(1,0,1,3,'#ffe94a');A.r(0,1,3,1,'#ffe94a')},null);
  DEC.wv=pix(5,2,A=>{A.r(0,1,2,1,'#ffffff');A.r(2,0,2,1,'#ffffff');A.d(4,1,'#ffffff')},null);
 }
@@ -339,6 +331,7 @@ function chunk(ix,iy){const key=stage+':'+ix+','+iy;let c=chunks.get(key);if(c){
   else{if((b===6||b===7)&&d<.25)items.push([py,d<.12?DEC.crys:DEC.crys2,px]);else if(b===5&&d<.025)items.push([py,DEC.mush,px]);else if(b<=2&&d<.25)items.push([py,DEC.twk,px])}});
  if(stage<3)cells(30,(px,py,d)=>{const b=band(hw(px,py));if(b<=1&&d<.3)items.push([py,DEC.wv,px])});
  items.sort((a,b)=>a[0]-b[0]);for(const[py,s,px]of items)put(s,px,py);
+ x.fillStyle=['rgba(255,255,255,.38)','rgba(255,250,235,.38)','rgba(255,255,255,.25)','rgba(40,20,20,.35)','rgba(20,16,60,.35)'][stage];x.fillRect(0,0,AR,AR);
  c.used=performance.now();chunks.set(key,c);
  if(chunks.size>36){let ok=null,ot=1e18;for(const[k,v]of chunks)if(v.used<ot){ot=v.used;ok=k}chunks.delete(ok)}
  return c}
@@ -663,7 +656,7 @@ function render(){if(!cx||!P)return;const c=cx;c.setTransform(cv.width/SW,0,0,cv
  c.drawImage(sh,Math.round(P.x-14),Math.round(P.y+22),28,10);c.globalAlpha=1;
  // 結晶・アイテム
  for(const g of G)spr(c,g.v>=20?SPR.g3[0]:g.v>=3?SPR.g2[0]:SPR.g1[0],g.x,g.y+((t*4+g.x*.1|0)%2));
- for(const it of I){c.fillStyle='#ffe14a';for(let k=0;k<4;k++){const q=t*3+k*Math.PI/2,R=18+((an>>1)&1)*2;c.fillRect(Math.round(it.x+Math.cos(q)*R)-2,Math.round(it.y+Math.sin(q)*R)-2,4,4)}spr(c,FR(it.k,an>>2),it.x,it.y+Math.round(Math.sin(t*4+it.x)*2))}
+ for(const it of I){spr(c,FR(it.k,an>>2),it.x,it.y+Math.round(Math.sin(t*4+it.x)*2))}
  // シールド
  if(P.w.aura){const R=auraR();c.globalAlpha=.16;c.fillStyle='#7ae0ff';c.beginPath();c.arc(P.x,P.y,R,0,7);c.fill();c.globalAlpha=.75;c.fillStyle='#bff4ff';
   for(let i=0;i<14;i++){const a=i/14*Math.PI*2+t*.8;c.fillRect(Math.round((P.x+Math.cos(a)*R)/PX)*PX-2,Math.round((P.y+Math.sin(a)*R)/PX)*PX-2,4,4)}c.globalAlpha=1}
@@ -686,7 +679,7 @@ function render(){if(!cx||!P)return;const c=cx;c.setTransform(cv.width/SW,0,0,cv
   else if(e.stun>0&&!e.boss)spr(c,SPR.zz[0],e.x+e.r*.6,e.y-e.r);}
  // 自機
  if(!(P.inv>0&&Math.floor(P.inv*20)%2)){const left=Math.cos(P.a)<-.2?1:Math.cos(P.a)>.2?0:(P.left||0);P.left=left;const bob=((t*3)|0)%2*PX;
-  c.globalAlpha=.85;c.fillStyle='#4aff5a';pring(c,P.x,P.y+26,15+((an>>2)&1)*2,3);c.globalAlpha=1;spr(c,FR('flm',an),P.x,P.y+20+bob,P.vx||P.vy?1:.7);spr(c,FR('ship',an,left),P.x,P.y+bob)}
+  spr(c,FR('flm',an),P.x,P.y+20+bob,P.vx||P.vy?1:.7);spr(c,FR('ship',an,left),P.x,P.y+bob)}
  if(P.rp.wing)for(const sd of[-1,1])spr(c,SPR.wing[0],P.x+Math.cos(P.a+sd*2.3)*30,P.y+Math.sin(P.a+sd*2.3)*30+(((t*3)|0)%2)*PX);
  if(P.rp.refl){c.fillStyle='#ffe14a';c.globalAlpha=.5;for(let i=0;i<20;i++){const a=i/20*Math.PI*2+t;c.fillRect(Math.round(P.x+Math.cos(a)*70)-2,Math.round(P.y+Math.sin(a)*70)-2,4,4)}c.globalAlpha=1}
  // 自分の攻撃
