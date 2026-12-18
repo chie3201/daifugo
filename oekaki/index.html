@@ -108,7 +108,7 @@ input[type=range]{accent-color:var(--acc);height:32px}
   <div class="sp"></div>
   <button class="ib" id="fingerBtn" hidden aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5a2 2 0 0 1 4 0v6m0-2a2 2 0 0 1 4 0v3m0-1a2 2 0 0 1 4 0v4a7 7 0 0 1-7 7h-1a7 7 0 0 1-6-3l-3-5a2 2 0 0 1 3-2l2 2"/></svg><span class="lbl h" id="fingerLbl">指は使わない</span></button>
   <button class="ib" id="traceBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg><span class="lbl">写し絵</span></button>
-  <button class="ib" id="clearBtn" aria-label="ぜんぶ消す"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+  <button class="ib" id="clearBtn" aria-label="ぜんぶ消す" title="ぜんぶ消す"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span class="lbl h">ぜんぶ消す</span></button>
   <button class="ib main" id="saveBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg><span class="lbl">保存</span></button>
 </header>
 
@@ -540,10 +540,12 @@ function floodFill(px, py, hex, alpha) {
   const k0 = (sy * w + sx) * 4, r0 = D[k0], g0 = D[k0 + 1], b0 = D[k0 + 2], a0 = D[k0 + 3];
   const n = parseInt(hex.slice(1), 16), fr = n >> 16 & 255, fg = n >> 8 & 255, fb = n & 255, fa = Math.round(alpha * 255);
   const clear = a0 < 64;
-  if (!clear && Math.abs(r0 - fr) + Math.abs(g0 - fg) + Math.abs(b0 - fb) < 6 && Math.abs(a0 - fa) < 6) return;
+  if (!clear && Math.abs(r0 - fr) + Math.abs(g0 - fg) + Math.abs(b0 - fb) < 6 && Math.abs(a0 - fa) < 6) { toast('そこはもうこの色で塗られています'); return; }
   const tol = 60, N = w * h;
   const same = i => { const k = i * 4, a = D[k + 3]; if (clear) return a < 40; return a > 64 && Math.abs(D[k] - r0) <= tol && Math.abs(D[k + 1] - g0) <= tol && Math.abs(D[k + 2] - b0) <= tol; };
-  const OK = new Uint8Array(N); for (let i = 0; i < N; i++) OK[i] = same(i) ? 1 : 0;
+  const OK = new Uint8Array(N);
+  if (clear) { for (let i = 0, k = 3; i < N; i++, k += 4) OK[i] = D[k] < 40 ? 1 : 0; }
+  else for (let i = 0; i < N; i++) OK[i] = same(i) ? 1 : 0;
   let x0 = sx, x1 = sx, y0 = sy, y1 = sy;
   function flood(pass) {
     const M = new Uint8Array(N), st = [sx, sy];
@@ -589,6 +591,7 @@ function floodFill(px, py, hex, alpha) {
     if (WALL[sy * w + sx]) { M = flood(WALL); grow(M, R + 2, j => OK[j], true); }
   }
   if (!M) M = flood(OK);
+  { let cnt = 0; for (let y = y0; y <= y1 && cnt < 60 * DPR * DPR; y++) for (let x = x0; x <= x1; x++) if (M[y * w + x]) cnt++; if (cnt < 60 * DPR * DPR) { toast('線の上みたい。線の内がわをタップしてね'); return; } }
   // tuck the paint a little under the soft edge of the lines (only into line pixels)
   const g = Math.max(1, Math.round(DPR * 1.5));
   const E2 = M.slice();
@@ -840,7 +843,7 @@ function touchDown(e) {
     lockTouch = true; startGesture(); return true;
   }
   if (lockTouch) return true;
-  if (penOnly && !cfg().sel && !(T.move && T.img)) return true; // one finger does nothing when drawing with Pencil (palm safe)
+  if (penOnly && !cfg().sel && tool !== 'fill' && !(T.move && T.img)) return true; // one finger does nothing when drawing with Pencil (palm safe)
   return false;
 }
 liveC.addEventListener('pointermove', e => {
@@ -891,10 +894,20 @@ liveC.addEventListener('pointermove', e => {
   else if (mode === 'move') { float.dx = drag.ox + pt.x - drag.x; float.dy = drag.oy + pt.y - drag.y; renderSel(); }
   else if (mode === 'lasso') { if (lasso.kind === 'rect') lasso.pts[1] = pt; else for (const ev of evs) lasso.pts.push(ptOf(ev, active.r)); renderSel(); }
 });
+function ripple(x, y) { // instant feedback where the fill starts
+  lctx.save(); lctx.strokeStyle = color; lctx.lineWidth = 3 / V.s; lctx.beginPath(); lctx.arc(x, y, 14 / V.s, 0, 7); lctx.stroke();
+  lctx.strokeStyle = '#fff'; lctx.lineWidth = 1.5 / V.s; lctx.beginPath(); lctx.arc(x, y, 18 / V.s, 0, 7); lctx.stroke(); lctx.restore();
+}
 function up(e) {
   if (!active || e.pointerId !== active.id) return;
   if (mode === 'draw') endStroke();
-  else if (mode === 'fill') { const pt = ptOf(e, active.r); if (Math.hypot(pt.x - drag.x, pt.y - drag.y) < 12 / V.s) floodFill(drag.x, drag.y, color, cfg().alpha / 100); }
+  else if (mode === 'fill') {
+    const pt = ptOf(e, active.r), at = drag, c = color, al = cfg().alpha / 100;
+    if (Math.hypot(pt.x - at.x, pt.y - at.y) < 24 / V.s) {
+      ripple(at.x, at.y);
+      setTimeout(() => { floodFill(at.x, at.y, c, al); lctx.clearRect(0, 0, W, H); renderSel(); }, 40);
+    }
+  }
   else if (mode === 'lasso') {
     const pts = lasso.kind === 'rect' ? rectPts(lasso.pts) : lasso.pts;
     lasso = null; makeFloat(pts); renderSel();
