@@ -266,6 +266,7 @@ let encFill = false;
 $('encBtn').onclick = () => { encFill = !encFill; $('encBtn').setAttribute('aria-pressed', encFill); if (encFill) toast('線で囲むと、中も同じペンで塗れます'); };
 function setTool(id) {
   if (id === tool) return;
+  if (id === 'fill') toast('タップで囲みの中を塗る・なぞって囲むとその中だけ塗れます');
   if (id === 'fill') { const m = { pencil: 'pencil', crayon: 'crayon', water: 'water', marker: 'marker', pen: 'flat', fountain: 'flat' }[tool]; if (m) fillTex = m; }
   if (!TOOLS.find(t => t.id === id && t.sel)) commitFloat();
   tool = id; renderTray(); syncProps();
@@ -347,7 +348,7 @@ function record(c) {
   pctx.putImageData(after, d[0], d[1]);
   undoS.push({ d, before, after }); redoS = [];
   let tot = undoS.reduce((t, u) => t + u.before.data.length * 2, 0);
-  while (undoS.length > 1 && (tot > 80e6 || undoS.length > 50)) tot -= undoS.shift().before.data.length * 2;
+  while (undoS.length > 3 && (tot > 200e6 || undoS.length > 50)) tot -= undoS.shift().before.data.length * 2;
   updBtns();
 }
 function revert(c) { // put main back to the last recorded state in this area
@@ -507,14 +508,14 @@ function fillLoop(st) {
   x.setTransform(DPR, 0, 0, DPR, -bx, -by);
   x.beginPath(); P.forEach((p, i) => i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)); x.closePath();
   x.fillStyle = st.color; x.fill();
-  const tex = { pencil: 'pencil', crayon: 'crayon', water: 'water' }[st.tool] || 'flat';
+  const tex = st.tex || { pencil: 'pencil', crayon: 'crayon', water: 'water' }[st.tool] || 'flat';
   const img = x.getImageData(0, 0, bw, bh), D = img.data;
   for (let yy = 0; yy < bh; yy++) for (let xx = 0; xx < bw; xx++) {
     const k = (yy * bw + xx) * 4; if (!D[k + 3]) continue;
     D[k + 3] = D[k + 3] * texAt(tex, xx + bx, yy + by);
   }
   x.putImageData(img, 0, 0);
-  mctx.save(); mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.globalAlpha = st.alpha; mctx.drawImage(c, bx, by); mctx.restore();
+  mctx.save(); mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.globalAlpha = st.alpha; if (st.under) mctx.globalCompositeOperation = 'destination-over'; mctx.drawImage(c, bx, by); mctx.restore();
 }
 
 /* ---------- fill (塗りつぶし) ---------- */
@@ -878,7 +879,7 @@ liveC.addEventListener('pointerdown', e => {
     else { commitFloat(); mode = 'lasso'; lasso = { kind: tool, pts: [pt] }; }
   } else {
     commitFloat();
-    if (tool === 'fill') { mode = 'fill'; drag = pt; }
+    if (tool === 'fill') { mode = 'fill'; drag = pt; drag.pts = [pt]; }
     else { mode = 'draw'; startStroke(pt); }
   }
   active = { id: e.pointerId, r, touch: e.pointerType === 'touch' };
@@ -892,6 +893,11 @@ liveC.addEventListener('pointermove', e => {
   const pt = ptOf(e, active.r);
   if (mode === 'trace') { T.x = drag.ox + pt.x - drag.x; T.y = drag.oy + pt.y - drag.y; drawTrace(); }
   else if (mode === 'move') { float.dx = drag.ox + pt.x - drag.x; float.dy = drag.oy + pt.y - drag.y; renderSel(); }
+  else if (mode === 'fill') {
+    for (const ev of evs) drag.pts.push(ptOf(ev, active.r));
+    if (drag.pts.length > 3 && Math.hypot(pt.x - drag.x, pt.y - drag.y) > 24 / V.s) drag.lasso = true;
+    if (drag.lasso) { lctx.clearRect(0, 0, W, H); renderSel(); ants(drag.pts, true); }
+  }
   else if (mode === 'lasso') { if (lasso.kind === 'rect') lasso.pts[1] = pt; else for (const ev of evs) lasso.pts.push(ptOf(ev, active.r)); renderSel(); }
 });
 function ripple(x, y) { // instant feedback where the fill starts
@@ -903,7 +909,13 @@ function up(e) {
   if (mode === 'draw') endStroke();
   else if (mode === 'fill') {
     const pt = ptOf(e, active.r), at = drag, c = color, al = cfg().alpha / 100;
-    if (Math.hypot(pt.x - at.x, pt.y - at.y) < 24 / V.s) {
+    if (at.lasso) { // traced a loop: paint only inside it
+      lctx.clearRect(0, 0, W, H); renderSel();
+      const P = at.pts; let box = null;
+      for (const q of P) box = union(box, { x: q.x - 2, y: q.y - 2, w: 4, h: 4 });
+      if (P.length < 8) toast('もう少し大きく囲んでね');
+      else { fillLoop({ pts: P, color: c, alpha: al, tex: fillTex, under: true }); record(box); hasInk = true; afterChange(); }
+    } else if (Math.hypot(pt.x - at.x, pt.y - at.y) < 24 / V.s) {
       ripple(at.x, at.y);
       setTimeout(() => { floodFill(at.x, at.y, c, al); lctx.clearRect(0, 0, W, H); renderSel(); }, 40);
     }
