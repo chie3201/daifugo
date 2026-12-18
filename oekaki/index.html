@@ -47,6 +47,10 @@ h1 span{color:var(--acc)}
 #selbar{bottom:10px;display:flex;gap:4px;overflow-x:auto;padding:6px}
 #selbar .ib{padding:0 10px;height:40px;flex:none}
 #tpanel{bottom:10px;width:min(440px,calc(100% - 16px));display:grid;gap:8px;padding:12px}
+.grip{display:flex;align-items:center;gap:8px;margin:-4px -4px 0;padding:4px 6px;border-radius:10px;background:var(--chip);cursor:grab;touch-action:none;font-size:13px;color:var(--sub)}
+.grip b{flex:1;letter-spacing:2px;font-size:16px;color:var(--sub)}
+.grip button{height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bar);font-size:13px}
+#tpanel.mini .row.more{display:none}
 #tpanel .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #tpanel .row>span:first-child{width:4.5em;color:var(--sub);font-size:14px}
 #tpanel input[type=range]{flex:1}
@@ -121,14 +125,15 @@ input[type=range]{accent-color:var(--acc);height:32px}
     <button class="ib on" data-s="ok">決定</button>
   </div>
   <div id="tpanel" class="card" hidden>
+    <div class="grip" id="tGrip"><b>⋮⋮</b><span>ここを持って動かせます</span><button id="tMini" type="button">たたむ</button></div>
     <div class="row"><span>濃さ</span><input type="range" id="tOp" min="5" max="100" value="45" aria-label="写し絵の濃さ"></div>
     <div class="row"><span>大きさ</span><input type="range" id="tSize" min="20" max="300" value="100" aria-label="写し絵の大きさ"></div>
-    <div class="row">
+    <div class="row more">
       <button class="tg" id="tMove" aria-pressed="false">位置を動かす</button>
       <button class="tg" id="tGray" aria-pressed="false">白黒にする</button>
       <button class="tg" id="tInc" aria-pressed="false">保存にふくめる</button>
     </div>
-    <div class="row">
+    <div class="row more">
       <label class="tg btn" style="display:inline-flex;align-items:center">画像をかえる<input type="file" id="tFile2" accept="image/*" hidden></label>
       <button class="tg" id="tHide" aria-pressed="false">かくす</button>
       <button class="tg" id="tDel">はずす</button>
@@ -320,6 +325,7 @@ async function init() {
   paper.style.width = W + 'px'; paper.style.height = H + 'px';
   V.s = 1; V.x = (r.width - W) / 2; V.y = (r.height - H) / 2; applyView();
   restore(saved);
+  restoreTrace();
 }
 const ro = new ResizeObserver(() => { if (!inited) init(); else applyView(); });
 ro.observe(stage);
@@ -362,8 +368,8 @@ $('undo').onclick = undo; $('redo').onclick = redo;
 
 /* ---------- autosave ---------- */
 function idb() { return new Promise((res, rej) => { const r = indexedDB.open('oekaki', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
-async function idbPut(v) { const db = await idb(); return new Promise(res => { const t = db.transaction('s', 'readwrite'); t.objectStore('s').put(v, 'doc'); t.oncomplete = res; t.onerror = res; }); }
-async function idbGet() { const db = await idb(); return new Promise(res => { const q = db.transaction('s').objectStore('s').get('doc'); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); }
+async function idbPut(v, key = 'doc') { const db = await idb(); return new Promise(res => { const t = db.transaction('s', 'readwrite'); t.objectStore('s').put(v, key); t.oncomplete = res; t.onerror = res; }); }
+async function idbGet(key = 'doc') { const db = await idb(); return new Promise(res => { const q = db.transaction('s').objectStore('s').get(key); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); }
 let saveT = 0, hasInk = false;
 function afterChange() {
   clearTimeout(saveT);
@@ -664,7 +670,31 @@ $('selbar').addEventListener('click', e => {
 
 /* ---------- trace (写し絵) ---------- */
 const T = { img: null, x: 0, y: 0, fit: 1, size: 1, op: 0.45, show: true, gray: false, inc: false, move: false };
+let traceT = 0, traceReady = false;
+function saveTrace() {
+  if (!traceReady) return;
+  clearTimeout(traceT);
+  traceT = setTimeout(() => {
+    const v = T.img && T.blob ? { blob: T.blob, x: T.x, y: T.y, fit: T.fit, size: T.size, op: T.op, gray: T.gray, inc: T.inc, show: T.show } : null;
+    idbPut(v, 'trace').catch(() => {});
+  }, 400);
+}
+async function restoreTrace() {
+  let v = null;
+  try { v = await idbGet('trace'); } catch (e) {}
+  if (!v || !v.blob) { traceReady = true; return; }
+  const im = new Image();
+  im.onload = () => {
+    Object.assign(T, { img: im, blob: v.blob, x: v.x, y: v.y, fit: v.fit, size: v.size, op: v.op, gray: v.gray, inc: v.inc, show: v.show });
+    $('tOp').value = Math.round(T.op * 100); $('tSize').value = Math.round(T.size * 100); shows.tOp(); shows.tSize();
+    $('tGray').setAttribute('aria-pressed', T.gray); $('tInc').setAttribute('aria-pressed', T.inc); $('tHide').setAttribute('aria-pressed', !T.show);
+    $('traceBtn').classList.add('on'); traceReady = true; drawTrace();
+  };
+  im.onerror = () => { traceReady = true; };
+  im.src = URL.createObjectURL(v.blob);
+}
 function drawTrace() {
+  saveTrace();
   traceC.hidden = !T.img || !T.show;
   if (traceC.hidden) return;
   if (traceC.src !== T.img.src) traceC.src = T.img.src;
@@ -681,7 +711,7 @@ function loadTrace(file) {
   im.onload = () => {
     const r = stage.getBoundingClientRect();
     const vw = r.width / V.s, vh = r.height / V.s, vx = -V.x / V.s, vy = -V.y / V.s;
-    T.img = im; T.fit = Math.min(vw / im.width, vh / im.height); T.size = 1; T.show = true;
+    T.img = im; T.blob = file; T.fit = Math.min(vw / im.width, vh / im.height); T.size = 1; T.show = true;
     T.x = vx + (vw - im.width * T.fit) / 2; T.y = vy + (vh - im.height * T.fit) / 2;
     $('tSize').value = 100; shows.tSize(); $('tHide').setAttribute('aria-pressed', 'false');
     drawTrace(); $('tpanel').hidden = false; $('traceBtn').classList.add('on');
@@ -689,6 +719,26 @@ function loadTrace(file) {
   };
   im.onerror = () => toast('この画像は読みこめませんでした');
   im.src = url;
+}
+/* trace panel: drag & fold */
+{
+  const pn = $('tpanel'); let d = null;
+  $('tGrip').addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    const r = pn.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+    d = { id: e.pointerId, ox: e.clientX - r.left, oy: e.clientY - r.top, sr };
+    pn.style.left = (r.left - sr.left) + 'px'; pn.style.top = (r.top - sr.top) + 'px'; pn.style.bottom = 'auto'; pn.style.transform = 'none';
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
+    e.preventDefault();
+  });
+  $('tGrip').addEventListener('pointermove', e => {
+    if (!d || e.pointerId !== d.id) return;
+    const sr = d.sr, w = pn.offsetWidth, h = pn.offsetHeight;
+    pn.style.left = Math.max(0, Math.min(sr.width - w, e.clientX - sr.left - d.ox)) + 'px';
+    pn.style.top = Math.max(0, Math.min(sr.height - h, e.clientY - sr.top - d.oy)) + 'px';
+  });
+  for (const x of ['pointerup', 'pointercancel']) $('tGrip').addEventListener(x, () => { d = null; });
+  $('tMini').onclick = () => { const m = pn.classList.toggle('mini'); $('tMini').textContent = m ? 'ひらく' : 'たたむ'; };
 }
 $('traceBtn').onclick = () => { if (!T.img) $('tFile').click(); else $('tpanel').hidden = !$('tpanel').hidden; if ($('tpanel').hidden) setMove(false); };
 $('tFile').onchange = e => { loadTrace(e.target.files[0]); e.target.value = ''; };
