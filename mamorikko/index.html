@@ -388,7 +388,7 @@ const PS={
  pow:{n:'パワーコア',ic:'⚡',d:'ぜんぶの攻撃 +7%'},
  cd:{n:'クイックチャージ',ic:'⏱️',d:'攻撃のまち時間 -4%'},
  regen:{n:'じどう修理',ic:'💚',d:'HPが回復する速さアップ'},
- luck:{n:'ラッキー',ic:'🍀',d:'アイテムが出やすくなる'},
+ luck:{n:'ラッキー',ic:'🍀',d:'アイテムが少し出やすくなる'},
  area:{n:'ワイド',ic:'📐',d:'攻撃のはんい・大きさ +7%'},
  exp:{n:'EXPブースト',ic:'📈',d:'もらえるEXP +10%'},
 };
@@ -396,7 +396,6 @@ const PS={
 const RP={
  over:{n:'オーバードライブ',ic:'⚙️',d:'ぜんぶの攻撃のまち時間が 18% みじかくなる'},
  wing:{n:'おともドローン',ic:'🛸',d:'小さな味方ドローン2機がついてきて、いっしょにうつ'},
- refl:{n:'リフレクター',ic:'🔰',d:'近くにきた敵の弾を自動でけす'},
  hmag:{n:'ハイパーマグネット',ic:'🌟',d:'結晶を拾うはんい2倍・EXP +30%'},
  phx:{n:'フェニックスコア',ic:'🔥',d:'やられても1回だけ、HP満タンで復活'},
  giga:{n:'ギガレーザー',ic:'🔆',d:'ときどき、敵をつらぬく巨大レーザーをうつ'},
@@ -412,7 +411,7 @@ function setStage(n){stage=n;SB=n%5;CS=stgInfo(n);SSEED=n*37.7;chunks.clear();$(
 function newGame(sv){P={x:0,y:0,r:12,hp:100,mhp:100,spd:125,mag:55,inv:0,lv:1,xp:0,next:4,a:-Math.PI/2,w:{seed:1},p:{},rp:{},tm:{},vx:0,vy:0,rev:0,xb:0,bc:{}};
  E=[];B=[];EB=[];G=[];I=[];PT=[];NUM=[];bolts=[];waves=[];lasers=[];fires=[];meteors=[];tides=[];zaps=[];holes=[];naps=[];bossDown=0;flashT=0;zapNote=0;SCX=SCY=0;
  t=0;kills=0;running=true;paused=false;lvWait=0;rareWait=0;over=false;spawnAcc=0;nextSwarm=60;bossN=0;shake=0;boss=null;sclk=0;bossLeft=0;
- if(sv&&sv.P){P=Object.assign(P,sv.P,{tm:{},inv:2,x:0,y:0});t=sv.t||0;kills=sv.k||0;nextSwarm=t+60;lvWait=sv.lw||0;rareWait=sv.rw||0}
+ if(sv&&sv.P){P=Object.assign(P,sv.P,{tm:{},inv:2,x:0,y:0});for(const k in P.rp)if(!RP[k])delete P.rp[k];t=sv.t||0;kills=sv.k||0;nextSwarm=t+60;lvWait=sv.lw||0;rareWait=sv.rw||0}
  setStage(sv?sv.s:0);
  ['#ov','#pov','#lvov'].forEach(s=>$(s).classList.remove('on'));show('play');hud();last=0;if(lvWait+rareWait>0)setTimeout(openLv,400)}
 const pl=k=>P.p[k]||0;
@@ -456,7 +455,7 @@ function nearest(x=P.x,y=P.y,skip){let b=null,bd=1e9;const R=Math.max(VW,VH)*.75
 function st(e,k,v){const o=e.head||e;if(k==='stun'&&o.boss)return;o[k]=Math.max(o[k]||0,v)}
 function burn(e,dps,dur){const o=e.head||e;o.burn=Math.max(o.burn||0,dur);o.bd=Math.max(o.bd||0,dps)}
 function boomF(x,y,R){if(PT.length<420)PT.push({k:'fx',x,y,t:0,m:.35,s:R/18})}
-function stageUp(){bossDown++;if(stage>=NSTG-1){end(true);return}setStage(stage+1);SCX=P.x;SCY=P.y;sclk=0;bossLeft=0;boss=null;flashT=1;EB=[];saveRun()}
+function stageUp(){bossDown++;if(stage>=NSTG-1){end(true);return}setStage(stage+1);SCX=P.x;SCY=P.y;sclk=0;bossLeft=0;boss=null;flashT=1;saveRun()}
 function saveRun(){const q=JSON.parse(JSON.stringify(P));delete q.tm;ls('mk-save',{s:stage,t:Math.floor(t),k:kills,P:q,lw:lvWait,rw:rareWait,at:Date.now()})}
 function hurt(e,d,kb=1,q,el){if(e.dead)return;if(e.head){hurt(e.head,d*.7,0,q,el);e.fl=.08;return}
  if(el==='t'&&e.wet>0){d*=2;if(t>zapNote&&NUM.length<60){zapNote=t+.4;NUM.push({x:e.x,y:e.y-e.r-8,s:'かんでん!',t:0,col:'#ffe94a'})}}
@@ -471,7 +470,7 @@ function kill(e){e.dead=1;kills++;boom(e.x,e.y,e.r*2);
  if(e.boss){shake=.6;if(e.segs)e.segs.forEach((s,i)=>{s.dead=1;setTimeout(()=>boom(s.x,s.y,40),i*60)});bossLeft--;if(boss===e)boss=E.find(o=>o.boss&&!o.dead)||null;
   if(bossLeft<=0){bossLeft=0;boss=null;if(stage<NSTG-1){P.hp=P.mhp;rareWait++;toast('✨ ステージクリア！レアパーツ！');if(lvWait+rareWait===1)setTimeout(openLv,300)}stageUp()}return}
  const v=Math.round(e.xp*(1.3+Math.min(DF(),450)/150));G.push({x:e.x,y:e.y,v,pull:0});
- const lk=1+.3*pl('luck'),r=Math.random();if(r<.012*lk)I.push({k:'heart',x:e.x+8,y:e.y});else if(r<.016*lk)I.push({k:'mag',x:e.x+8,y:e.y});else if(r<.019*lk)I.push({k:'bomb',x:e.x+8,y:e.y})}
+ const lk=1+.15*pl('luck'),r=Math.random();if(r<.004*lk)I.push({k:'heart',x:e.x+8,y:e.y});else if(r<.0055*lk)I.push({k:'mag',x:e.x+8,y:e.y});else if(r<.0063*lk)I.push({k:'bomb',x:e.x+8,y:e.y})}
 const ebs=()=>1+Math.min(.6,DF()/6000),brt=()=>Math.max(.55,1-DF()/7000);
 function eshot(x,y,a,sp){sp*=ebs();if(EB.length<300)EB.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:6})}
 
@@ -545,7 +544,6 @@ function weapons(dt){const W=P.w;
  if(P.rp.wing){P.tm.wing=(P.tm.wing||0)-dt;if(P.tm.wing<=0){P.tm.wing=.5*cdm();for(const s of[-1,1]){const wx=P.x+Math.cos(P.a+s*2.3)*30,wy=P.y+Math.sin(P.a+s*2.3)*30,tg=nearest(wx,wy);if(tg)shoot('blast',wx,wy,Math.atan2(tg.y-wy,tg.x-wx),360,12*pw(),4,1.2,0)}}}
  if(P.rp.giga){P.tm.giga=(P.tm.giga||0)-dt;if(P.tm.giga<=0){P.tm.giga=3.5*cdm();const tg=nearest(),a=tg?Math.atan2(tg.y-P.y,tg.x-P.x):P.a,L=700,wd=26*area(),ca=Math.cos(a),sa=Math.sin(a);
   lasers.push({x:P.x,y:P.y,a,L,wd,t:0});for(const e of E){if(e.dead)continue;const dx=e.x-P.x,dy=e.y-P.y,along=dx*ca+dy*sa,perp=Math.abs(-dx*sa+dy*ca);if(along>0&&along<L&&perp<wd/2+e.r)hurt(e,90*pw(),.8)}shake=Math.max(shake,.15)}}
- if(P.rp.refl){for(const b of EB)if((b.x-P.x)**2+(b.y-P.y)**2<70*70){b.life=0;PT.push({k:'spark',x:b.x,y:b.y,vx:0,vy:0,t:0,m:.2})}}
  if(P.rp.nova){P.tm.nova=(P.tm.nova||0)-dt;if(P.tm.nova<=0){P.tm.nova=15;const R=200*area();for(const e of E)if(!e.dead&&Math.hypot(e.x-P.x,e.y-P.y)<R+e.r)hurt(e,(e.boss?150:120)*pw(),3);PT.push({k:'nova',x:P.x,y:P.y,t:0,m:.6,R});shake=.4}}}
 const leafN=()=>{const l=P.w.leaf||0;return[0,1,2,3,4,5,5,6,8][l]};
 const leafR=()=>(56+((P.w.leaf||0)>=4)*14+((P.w.leaf||0)>=6)*10)*area();
@@ -605,7 +603,7 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 let sepFlip=0;
 const angTo=(a,b,k)=>{let d=b-a;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return a+d*k};
 function hitMe(d){if(P.inv>0)return false;P.hp-=d;P.inv=.6;shake=.25;PT.push({k:'hit',x:P.x,y:P.y,t:0,m:.35});
- if(P.hp<=0){if(P.rev){P.rev=0;P.hp=P.mhp;P.inv=2.5;for(const e of E)if(!e.boss&&!e.head&&Math.abs(e.x-P.x)<VW/2&&Math.abs(e.y-P.y)<VH/2)hurt(e,9999,0,1);EB=[];PT.push({k:'nova',x:P.x,y:P.y,t:0,m:.8,R:400});toast('🔥 フェニックスコアで復活！')}
+ if(P.hp<=0){if(P.rev){P.rev=0;P.hp=P.mhp;P.inv=2.5;for(const e of E)if(!e.boss&&!e.head&&Math.abs(e.x-P.x)<VW/2&&Math.abs(e.y-P.y)<VH/2)hurt(e,9999,0,1);PT.push({k:'nova',x:P.x,y:P.y,t:0,m:.8,R:400});toast('🔥 フェニックスコアで復活！')}
   else{P.hp=0;end(false)}}hud();return true}
 const onScr=e=>Math.abs(e.x-P.x)<VW/2+20&&Math.abs(e.y-P.y)<VH/2+20;
 // ボスの動き
@@ -677,7 +675,7 @@ function update(dt){if(banner)banner.t+=dt;if(flashT>0)flashT-=dt*1.6;if(!runnin
  for(const it of I){const d=Math.hypot(P.x-it.x,P.y-it.y);if(d<P.r+14){it.got=1;
   if(it.k==='heart'){P.hp=Math.min(P.mhp,P.hp+30);toast('❤️ ハート！HP回復')}
   else if(it.k==='mag'){G.forEach(g=>g.pull=1);toast('🧲 結晶をぜんぶ集める！')}
-  else if(it.k==='bomb'){for(const e of E)if(onScr(e)&&!e.head)hurt(e,e.boss?200:9999,0,1);EB=[];shake=.5;PT.push({k:'nuke',x:P.x,y:P.y,t:0,m:.6});toast('💥 メガボム！')}
+  else if(it.k==='bomb'){for(const e of E)if(onScr(e)&&!e.head)hurt(e,e.boss?200:9999,0,1);shake=.5;PT.push({k:'nuke',x:P.x,y:P.y,t:0,m:.6});toast('💥 メガボム！')}
   else if(it.k==='rare'){P.hp=P.mhp;rareWait++;if(lvWait+rareWait===1)setTimeout(openLv,60)}}}
  I=I.filter(i=>!i.got);
  for(const p of PT){p.t+=dt;if(p.vx!==undefined){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.94;p.vy*=.94}}PT=PT.filter(p=>p.t<p.m);
@@ -743,7 +741,6 @@ function render(){if(!cx||!P)return;const c=cx;c.setTransform(cv.width/SW,0,0,cv
  if(!(P.inv>0&&Math.floor(P.inv*20)%2)){const left=Math.cos(P.a)<-.2?1:Math.cos(P.a)>.2?0:(P.left||0);P.left=left;const bob=((t*3)|0)%2*PX;
   spr(c,FR('flm',an),P.x,P.y+20+bob,P.vx||P.vy?1:.7);spr(c,FR('ship',an,left),P.x,P.y+bob)}
  if(P.rp.wing)for(const sd of[-1,1])spr(c,SPR.wing[0],P.x+Math.cos(P.a+sd*2.3)*30,P.y+Math.sin(P.a+sd*2.3)*30+(((t*3)|0)%2)*PX);
- if(P.rp.refl){c.fillStyle='#ffe14a';c.globalAlpha=.5;for(let i=0;i<20;i++){const a=i/20*Math.PI*2+t;c.fillRect(Math.round(P.x+Math.cos(a)*70)-2,Math.round(P.y+Math.sin(a)*70)-2,4,4)}c.globalAlpha=1}
  // 自分の攻撃
  for(const b of B){const k=b.k;
   if(k==='cut')spr(c,FR('cut',an),b.x,b.y,b.r/10);
@@ -848,7 +845,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 <div class="hc"><h3>ミッション</h3><ul><li>ガラクタ軍団のロボットが、島にどんどんせめてきます。</li><li>ステージは<b>ぜんぶで100</b>！しばらくするとボスが来て、ボスをたおすと<b>つぎのステージ</b>へすすみます。</li><li>島は、みどり → さばく → ゆき → マグマ → ほし の順にかわり、5ステージごとに夕やけ・夜・春…と、ようすもかわります。</li><li>10ステージごとにボスが2体、100ステージ目は4体！</li><li>ステージをクリアするたびに自動でセーブ。やられても<b>そのステージからやりなおせます</b>。ホームの「つづきから」でも続きができます。</li></ul></div>
 <div class="hc"><h3>うごかしかた</h3><ul><li><b>スマホ</b>：画面のどこでも指をおいて、すべらせた方向に飛びます。</li><li><b>パソコン</b>：マウスのカーソルのほうへ飛びます。矢印キーやWASDでもOK。</li><li>攻撃は自動です。ぶつからないように動いてよけよう！</li><li>HPは少しずつ自然に回復します。</li></ul></div>
 <div class="hc"><h3>パワーアップ</h3><ul><li>敵をたおすと出る💎結晶を拾うと、EXPがたまってレベルアップ！</li><li>レベルアップしたら、3つの中からひとつえらびます。</li><li><b>ふつうの武器</b>：🔹ブラスター・🌀オービットブレード・🛡️シールドフィールド・🎇スターミサイル・🎯ホーミング・💠リングウェーブ・✴️スピンカッター・💨ガトリング・🔦ライトレーザー・💥ショットガン・🌑グラビティ</li><li><b><span class="el f" style="margin:0">火</span> の武器</b>：🔥ファイアボール・♨️フレイムロード・☄️メテオ・💣ナパームボム　→ 敵を<b>もやして</b>、少しずつダメージ</li><li><b><span class="el w" style="margin:0">水</span> の武器</b>：💧アクアジェット・🫧バブル・🌊タイダルウェーブ・❄️フロストマイン・🧊アイスランス　→ 敵を<b>ぬらして</b>遅くする。バブルは動けなくする</li><li><b><span class="el t" style="margin:0">雷</span> の武器</b>：⚡サンダー・🌩️チェインライトニング・🔮プラズマボール　→ 敵を<b>シビれさせる</b></li><li><b><span class="el a" style="margin:0">風</span> の武器</b>：🌪️トルネード　→ 敵を<b>まきこんで</b>あつめる</li><li>⚡<b>コンボ</b>：ぬれた敵に雷をあてると「かんでん！」でダメージ2倍！</li><li><b>強化は9種類</b>：🚀スラスター・🔩装甲・🧲トラクタービーム・⚡パワーコア・⏱️クイックチャージ・💚じどう修理・🍀ラッキー・📐ワイド・📈EXPブースト</li><li>持てるのは<b>武器6つ・強化6つ</b>まで。それぞれ<b>LV8</b>まで強くなります。ぜんぶ強くなったあとは「パワーのかけら」「かたい装甲」で、まだ少しずつ強くなれます。</li></ul></div>
-<div class="hc"><h3>ボスとレアパーツ</h3><ul><li>ボスの順番：🦀ギガクラブ → 🐛アイアンワーム → 🛸スカイフォートレス → 🦅ギガホーク</li><li>ボスをたおすと、HP満タン＋特別な<b>✨レアパーツ</b>を3つの中からえらべます。ぜんぶ集めたあとは「ボスのコア」などで、もっと強くなれます。</li><li>レアパーツ：⚙️オーバードライブ・🛸おともドローン・🔰リフレクター・🌟ハイパーマグネット・🔥フェニックスコア・🔆ギガレーザー・✨ラッキースター・🌞ノヴァコア</li></ul></div>
+<div class="hc"><h3>ボスとレアパーツ</h3><ul><li>ボスの順番：🦀ギガクラブ → 🐛アイアンワーム → 🛸スカイフォートレス → 🦅ギガホーク</li><li>ボスをたおすと、HP満タン＋特別な<b>✨レアパーツ</b>を3つの中からえらべます。ぜんぶ集めたあとは「ボスのコア」などで、もっと強くなれます。</li><li>レアパーツ：⚙️オーバードライブ・🛸おともドローン・🌟ハイパーマグネット・🔥フェニックスコア・🔆ギガレーザー・✨ラッキースター・🌞ノヴァコア</li></ul></div>
 <div class="hc"><h3>アイテム</h3><ul><li>❤️ ハート：HP回復</li><li>🧲 じしゃく：結晶をぜんぶ集める</li><li>💣 メガボム：画面の敵をまとめてやっつける</li></ul></div>
 <div class="hc"><h3>てき</h3><ul><li>ドローン・とりロボ・戦車ロボがせめてきます。戦車ロボはとちゅうから弾をうってきます。</li><li>敵の弾は<b>ピンクむらさきで、黒いふちどり</b>の玉です。よけよう！</li><li>1分ごとに囲まれます。ステージが進むほど、敵がかたく・強くなります。</li><li>ランキングは、進んだステージが多い順に3位まで、この端末に残ります。</li></ul></div>
 <button onclick="document.getElementById('hlp').classList.remove('on')">とじる</button></div></div>
