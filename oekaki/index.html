@@ -128,6 +128,8 @@ input[type=range]{accent-color:var(--acc);height:32px}
     <div class="grip" id="tGrip"><b>⋮⋮</b><span>ここを持って動かせます</span><button id="tMini" type="button">たたむ</button></div>
     <div class="row"><span>濃さ</span><input type="range" id="tOp" min="5" max="100" value="45" aria-label="写し絵の濃さ"></div>
     <div class="row"><span>大きさ</span><input type="range" id="tSize" min="20" max="300" value="100" aria-label="写し絵の大きさ"></div>
+    <div class="row"><span>角度</span><input type="range" id="tRot" min="-180" max="180" value="0" aria-label="写し絵の角度"></div>
+    <div class="row more"><button class="tg" id="tL90" type="button">左に90°</button><button class="tg" id="tR90" type="button">右に90°</button><button class="tg" id="tR0" type="button">角度を0°に</button></div>
     <div class="row more">
       <button class="tg" id="tMove" aria-pressed="false">位置を動かす</button>
       <button class="tg" id="tGray" aria-pressed="false">白黒にする</button>
@@ -301,7 +303,7 @@ function stepper(id, unit) {
   inp.after(wrap); wrap.append(mk('▼', -1), v, mk('▲', 1)); show();
   shows[id] = show;
 }
-stepper('size', ''); stepper('alpha', '%'); stepper('tOp', '%'); stepper('tSize', '%');
+stepper('size', ''); stepper('alpha', '%'); stepper('tOp', '%'); stepper('tSize', '%'); stepper('tRot', '°');
 
 /* ---------- canvas size ---------- */
 const prevC = document.createElement('canvas'), pctx = prevC.getContext('2d', { willReadFrequently: true });
@@ -703,13 +705,13 @@ $('selbar').addEventListener('click', e => {
 });
 
 /* ---------- trace (写し絵) ---------- */
-const T = { img: null, x: 0, y: 0, fit: 1, size: 1, op: 0.45, show: true, gray: false, inc: false, move: false };
+const T = { img: null, x: 0, y: 0, rot: 0, fit: 1, size: 1, op: 0.45, show: true, gray: false, inc: false, move: false };
 let traceT = 0, traceReady = false;
 function saveTrace() {
   if (!traceReady) return;
   clearTimeout(traceT);
   traceT = setTimeout(() => {
-    const v = T.img && T.blob ? { blob: T.blob, x: T.x, y: T.y, fit: T.fit, size: T.size, op: T.op, gray: T.gray, inc: T.inc, show: T.show } : null;
+    const v = T.img && T.blob ? { blob: T.blob, x: T.x, y: T.y, rot: T.rot, fit: T.fit, size: T.size, op: T.op, gray: T.gray, inc: T.inc, show: T.show } : null;
     idbPut(v, 'trace').catch(() => {});
   }, 400);
 }
@@ -719,8 +721,8 @@ async function restoreTrace() {
   if (!v || !v.blob) { traceReady = true; return; }
   const im = new Image();
   im.onload = () => {
-    Object.assign(T, { img: im, blob: v.blob, x: v.x, y: v.y, fit: v.fit, size: v.size, op: v.op, gray: v.gray, inc: v.inc, show: v.show });
-    $('tOp').value = Math.round(T.op * 100); $('tSize').value = Math.round(T.size * 100); shows.tOp(); shows.tSize();
+    Object.assign(T, { img: im, blob: v.blob, x: v.x, y: v.y, rot: v.rot || 0, fit: v.fit, size: v.size, op: v.op, gray: v.gray, inc: v.inc, show: v.show });
+    $('tOp').value = Math.round(T.op * 100); $('tSize').value = Math.round(T.size * 100); $('tRot').value = T.rot; shows.tOp(); shows.tSize(); shows.tRot();
     $('tGray').setAttribute('aria-pressed', T.gray); $('tInc').setAttribute('aria-pressed', T.inc); $('tHide').setAttribute('aria-pressed', !T.show);
     $('traceBtn').classList.add('on'); traceReady = true; drawTrace();
   };
@@ -736,7 +738,8 @@ function drawTrace() {
   traceC.style.opacity = T.op;
   traceC.style.filter = T.gray ? 'grayscale(1)' : 'none';
   traceC.style.width = T.img.naturalWidth + 'px'; traceC.style.height = T.img.naturalHeight + 'px';
-  traceC.style.transform = `translate(${T.x}px,${T.y}px) scale(${s})`;
+  const iw = T.img.naturalWidth, ih = T.img.naturalHeight;
+  traceC.style.transform = `translate(${T.x + iw * s / 2}px,${T.y + ih * s / 2}px) rotate(${T.rot}deg) scale(${s}) translate(${-iw / 2}px,${-ih / 2}px)`;
 }
 function loadTrace(file) {
   if (!file || !file.type.startsWith('image/')) return;
@@ -747,7 +750,7 @@ function loadTrace(file) {
     const vw = r.width / V.s, vh = r.height / V.s, vx = -V.x / V.s, vy = -V.y / V.s;
     T.img = im; T.blob = file; T.fit = Math.min(vw / im.width, vh / im.height); T.size = 1; T.show = true;
     T.x = vx + (vw - im.width * T.fit) / 2; T.y = vy + (vh - im.height * T.fit) / 2;
-    $('tSize').value = 100; shows.tSize(); $('tHide').setAttribute('aria-pressed', 'false');
+    $('tSize').value = 100; shows.tSize(); T.rot = 0; $('tRot').value = 0; shows.tRot(); $('tHide').setAttribute('aria-pressed', 'false');
     drawTrace(); $('tpanel').hidden = false; $('traceBtn').classList.add('on');
     toast('上からなぞって描いてね');
   };
@@ -777,6 +780,9 @@ function loadTrace(file) {
 $('traceBtn').onclick = () => { if (!T.img) $('tFile').click(); else $('tpanel').hidden = !$('tpanel').hidden; if ($('tpanel').hidden) setMove(false); };
 $('tFile').onchange = e => { loadTrace(e.target.files[0]); e.target.value = ''; };
 $('tFile2').onchange = e => { loadTrace(e.target.files[0]); e.target.value = ''; };
+$('tRot').oninput = e => { T.rot = +e.target.value; drawTrace(); };
+const setRot = r => { r = ((r + 180) % 360 + 360) % 360 - 180; $('tRot').value = r; $('tRot').dispatchEvent(new Event('input', { bubbles: true })); };
+$('tL90').onclick = () => setRot(T.rot - 90); $('tR90').onclick = () => setRot(T.rot + 90); $('tR0').onclick = () => setRot(0);
 $('tOp').oninput = e => { T.op = e.target.value / 100; drawTrace(); };
 $('tSize').oninput = e => {
   const old = T.fit * T.size, cx = T.x + T.img.width * old / 2, cy = T.y + T.img.height * old / 2;
@@ -962,7 +968,8 @@ $('saveBtn').onclick = () => {
   commitFloat();
   const useT = T.inc && T.img && T.show, ts = T.fit * T.size;
   let b = inkBox();
-  if (useT) b = union(b, { x: T.x, y: T.y, w: T.img.naturalWidth * ts, h: T.img.naturalHeight * ts });
+  const tw = T.img ? T.img.naturalWidth * ts : 0, th = T.img ? T.img.naturalHeight * ts : 0, tcx = T.x + tw / 2, tcy = T.y + th / 2, ra = T.rot * Math.PI / 180;
+  if (useT) { const ew = Math.abs(tw * Math.cos(ra)) + Math.abs(th * Math.sin(ra)), eh = Math.abs(tw * Math.sin(ra)) + Math.abs(th * Math.cos(ra)); b = union(b, { x: tcx - ew / 2, y: tcy - eh / 2, w: ew, h: eh }); }
   if (!b) { const r = stage.getBoundingClientRect(); b = { x: -V.x / V.s, y: -V.y / V.s, w: r.width / V.s, h: r.height / V.s }; }
   else { const m = 30; b = { x: b.x - m, y: b.y - m, w: b.w + 2 * m, h: b.h + 2 * m }; }
   const x0 = Math.max(0, b.x), y0 = Math.max(0, b.y);
@@ -970,7 +977,7 @@ $('saveBtn').onclick = () => {
   const c = document.createElement('canvas'); c.width = Math.round(b.w * DPR); c.height = Math.round(b.h * DPR);
   const x = c.getContext('2d');
   x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
-  if (useT) { x.globalAlpha = T.op; if (T.gray) x.filter = 'grayscale(1)'; x.drawImage(T.img, (T.x - b.x) * DPR, (T.y - b.y) * DPR, T.img.naturalWidth * ts * DPR, T.img.naturalHeight * ts * DPR); x.filter = 'none'; x.globalAlpha = 1; }
+  if (useT) { x.globalAlpha = T.op; if (T.gray) x.filter = 'grayscale(1)'; x.save(); x.translate((tcx - b.x) * DPR, (tcy - b.y) * DPR); x.rotate(ra); x.drawImage(T.img, -tw / 2 * DPR, -th / 2 * DPR, tw * DPR, th * DPR); x.restore(); x.filter = 'none'; x.globalAlpha = 1; }
   x.drawImage(mainC, b.x * DPR, b.y * DPR, c.width, c.height, 0, 0, c.width, c.height);
   $('prev').src = c.toDataURL('image/png');
   lastBlob = null; $('saveFile').disabled = true;
