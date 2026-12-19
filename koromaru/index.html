@@ -89,6 +89,9 @@ body.coopChat .ov .box{max-height:calc(100vh - var(--chatH,150px) - 30px);max-he
 #sov{z-index:35}#sovU{width:100%;box-sizing:border-box;font-size:15px;padding:12px;border:2px solid #f0c9a8;border-radius:12px;background:#fffaf5;color:#6b4a3e;resize:none;height:84px;font-family:inherit;margin:4px 0 10px;user-select:text;-webkit-user-select:text}
 #iov{z-index:35}#iov img{max-width:100%;max-height:calc(100vh - 190px);width:auto;margin:0 auto;border-radius:14px;box-shadow:var(--sh);display:block}#iov h2{margin:0}#iov .note{margin:0}
 .ov h2{font-size:36px}
+button.lnk{background:none;box-shadow:none;color:var(--mut);font-size:13px;text-decoration:underline;padding:4px}
+.stp{display:flex;gap:8px;align-items:center;font-weight:800;color:var(--brn);text-align:left}.stp .sn{flex:0 0 26px;height:26px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:14px}
+#lov.guest .hostOnly{display:none}#lStatus{font-weight:800;color:var(--brn);font-size:15px}#gov{z-index:34}
 .big{font-size:44px;font-weight:800;color:var(--hot);line-height:1.1;font-variant-numeric:tabular-nums}
 .toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#b48f82e6;color:#fff;font-weight:800;padding:6px 16px;border-radius:99px;opacity:0;transition:opacity .3s;z-index:40;pointer-events:none;white-space:nowrap}
 .toast.on{opacity:1}
@@ -119,9 +122,10 @@ body.coopChat .ov .box{max-height:calc(100vh - var(--chatH,150px) - 30px);max-he
   <button class="pri" id="playBtn" style="min-height:56px;font-size:20px">あそぶ</button>
   <div class="best" id="bestHome"></div>
   <button id="rankBtn">🏆 ランキングを見る</button>
-  <div class="box"><h2 style="font-size:20px;margin:0">🤝 ふたりで協力</h2><p class="note" id="coopNote" style="margin:0">ひとつの箱に、ふたりで順番に1個ずつ落とします。💬チャットもできるよ。</p>
-   <button class="hot" id="createBtn">部屋をつくる</button>
-   <div class="row"><input id="codeIn" maxlength="8" placeholder="部屋コード" autocapitalize="off" autocomplete="off"><button id="joinBtn" style="flex:0 0 auto">入る</button></div></div>
+  <div class="box"><h2 style="font-size:20px;margin:0">🤝 ふたりで協力</h2><p class="note" id="coopNote" style="margin:0">友達とひとつの箱に、順番に1個ずつ落とそう。💬チャットもできるよ。</p>
+   <button class="hot" id="createBtn" style="font-size:18px;padding:16px">🤝 友達をさそって遊ぶ</button>
+   <button class="lnk" id="codeTg" type="button">部屋コードで入る人はこちら</button>
+   <div class="row" id="codeRow" hidden><input id="codeIn" maxlength="8" placeholder="部屋コード" autocapitalize="off" autocomplete="off"><button id="joinBtn" style="flex:0 0 auto">入る</button></div></div>
 <button id="helpBtn">📖 あそびかた</button>
   <p class="note">遊び終わったら「挑戦状を送る」で、ランキングからは「📨 挑戦状」で友達にURLを送れます。友達は同じ順番の動物で、あなたのスコアに挑戦できます。</p>
  </div>
@@ -155,10 +159,17 @@ body.coopChat .ov .box{max-height:calc(100vh - var(--chatH,150px) - 30px);max-he
  <button class="pri" id="againBtn">もう一回</button>
  <button id="homeBtn">ホームへ</button>
 </div></div>
-<div class="ov" id="lov"><div class="box"><h2 style="font-size:22px">🤝 協力プレイの部屋</h2><div class="note">部屋コード</div><div class="big" id="lCode" style="font-size:36px"></div>
- <p class="note" style="margin:0">下のURLを友達に送ると、その部屋に入れます。</p><textarea id="lovU" readonly></textarea><button class="hot" id="lovC">URLをコピー</button>
+<div class="ov" id="lov"><div class="box"><h2 style="font-size:22px" id="lTitle">🤝 友達をさそおう</h2>
+ <div class="hostOnly stp"><span class="sn">1</span>このURLを友達に送ってね</div>
+ <button class="hot hostOnly" id="lovS" style="font-size:18px;padding:15px">📨 LINEなどで送る</button>
+ <button class="hostOnly" id="lovC">URLをコピー</button><textarea id="lovU" class="hostOnly" readonly rows="2" style="font-size:12px"></textarea>
+ <div class="hostOnly stp"><span class="sn">2</span>友達がURLを開くと、自動でスタート！</div>
+ <div class="note" style="margin:0">部屋コード：<b id="lCode"></b></div>
  <div id="lPlayers" style="display:grid;gap:6px;text-align:left"></div><p class="note" id="lStatus"></p>
  <button class="pri" id="startBtn" hidden>スタート</button><button id="leaveBtn">やめる</button></div></div>
+<div class="ov" id="gov"><div class="box"><h2 style="font-size:22px;margin:0">🤝 おさそいが届きました！</h2><p id="govT" style="margin:0;font-weight:800;color:var(--brn)"></p>
+ <label for="govN" class="note">あなたの名前</label><input id="govN" maxlength="10" autocomplete="nickname" placeholder="例：ちえ">
+ <button class="hot" id="govGo" style="font-size:19px;padding:16px">さんかする！</button><button id="govX">ひとりで遊ぶ</button></div></div>
 <div class="ov" id="sov"><div class="box"><h2 id="sovT" style="font-size:22px">挑戦状のURL</h2><p class="note">下のURLをコピーして、LINEなどで友達に送ってね。</p><textarea id="sovU" readonly></textarea><button class="hot" id="sovC">URLをコピー</button><button id="sovS">ほかのアプリで送る</button><button id="sovX">とじる</button></div></div>
 <div class="ov" id="iov"><div class="box"><h2 id="iovT" style="font-size:24px"></h2><p class="note" id="iovD"></p><img id="iovI" alt="最後の画面"><button id="iovX">とじる</button></div></div>
 <div class="ov" id="rov"><div class="box"><div class="rk" id="rk2"></div><button id="rkClose">とじる</button></div></div>
@@ -476,7 +487,7 @@ function coopOver(sc){over=true;running=false;paused=false;$('#pov').classList.r
   $('#ovC').hidden=false;$('#ovC').textContent=`${me.name||'あなた'}さん と ${opName||'あいて'}さん の協力プレイ`;
   $('#rk1').hidden=true;$('#shareBtn').hidden=true;$('#againBtn').textContent=net&&net.host?'もう一回':'もう一回（相手に伝える）';$('#ov').classList.add('on')},600)}
 function onMsg(d){
- if(d.k==='hi'){const had=opName;opName=String(d.name||'あいて').slice(0,10);if(!had)chatAdd({sys:1,t:`${opName}さんとつながりました`});lobbyUI();hud();chatUI()}
+ if(d.k==='hi'){const had=opName;opName=String(d.name||'あいて').slice(0,10);if(!had)chatAdd({sys:1,t:`${opName}さんとつながりました`});lobbyUI();hud();chatUI();if(net&&net.host&&!running&&!over)autoStart()}
  else if(d.k==='start'&&isGuest()&&Number.isFinite(d.seed)){newGame(d.seed)}
  else if(d.k==='st'&&isGuest()&&running)applySt(d)
  else if(d.k==='aim'&&net&&net.host&&turn===1)opAim=Math.max(0,Math.min(CW,+d.x||0))
@@ -490,15 +501,22 @@ function onMsg(d){
 function onState(s){if(s==='close'){toast('相手との接続が切れました');const was=opName;if(was)chatAdd({sys:1,t:`${was}さんとの接続が切れました`});opName='';if(coop&&running&&!over){if(net.host){over=true;running=false;coopOver(score)}else{over=true;running=false;coopOver(score)}}}lobbyUI()}
 function lobbyUI(){if(!net)return;$('#lCode').textContent=net.code;$('#lovU').value=inviteURL();
  $('#lPlayers').innerHTML=`<div class="who"><span class="dot"></span>${esc(me.name||'あなた')}（あなた${net.host?'・部屋をつくった人':''}）</div>`+(net.open()?`<div class="who op"><span class="dot"></span>${esc(opName||'あいて')}</div>`:'');
- $('#lStatus').textContent=net.open()?(net.host?'そろいました！「スタート」を押してね':'部屋をつくった人がスタートするのを待っています'):(net.host?'友達が入るのを待っています…':'部屋に接続中…');
- $('#startBtn').hidden=!(net.host&&net.open())}
-const inviteURL=()=>location.origin+location.pathname+'#r-'+net.code;
-function needName(){const n=$('#nameIn').value.trim().slice(0,10);if(!n){toast('先に名前を入れてね');$('#nameIn').focus();return false}me.name=n;ls('km-me',me);return true}
+ $('#lov').classList.toggle('guest',!net.host);$('#lTitle').textContent=net.host?'🤝 友達をさそおう':'🤝 協力プレイ';
+ $('#lStatus').textContent=autoT?`そろいました！ あと ${autoN} でスタート`:net.open()?(net.host?'そろいました！':'まもなくスタート！'):(net.host?'⏳ 友達が来るのを待っています…':'⏳ 部屋につないでいます…');
+ $('#startBtn').hidden=true}
+let autoT=0,autoN=0;
+function autoStart(){if(!net||!net.host||autoT||running)return;autoN=3;lobbyUI();
+ autoT=setInterval(()=>{if(!net||!net.open()){clearInterval(autoT);autoT=0;lobbyUI();return}autoN--;if(autoN<=0){clearInterval(autoT);autoT=0;coopStart()}else lobbyUI()},800)}
+const inviteURL=()=>location.origin+location.pathname+'#r-'+net.code+'~'+encodeURIComponent((me.name||'友達').slice(0,10));
+const NICKS=['うさぎ','ねこ','くま','パンダ','ひよこ','きつね','たぬき','ペンギン','りす','こあら'];
+function needName(inp){inp=inp||$('#nameIn');let n=inp.value.trim().slice(0,10);if(!n){n=NICKS[Math.random()*NICKS.length|0];inp.value=n;toast(`名前を「${n}」にしたよ`)}me.name=n;$('#nameIn').value=n;ls('km-me',me);return true}
+function shareInvite(){const u=inviteURL(),t='ころまるで一緒に遊ぼう！ここを開くとすぐ協力プレイできるよ👇';
+ if(navigator.share){navigator.share({title:'ころまる',text:t,url:u}).catch(()=>{});return true}return false}
 function enterNet(code,host){if(!window.Peer){toast('通信の準備ができませんでした。ページを開き直してね');return}
  coop=true;chal=null;try{history.replaceState(null,'','#r-'+code)}catch(e){}
  net=makeNet(code,host,onMsg,onState);chatLog=[];chatRender();$('#lov').classList.add('on');lobbyUI();chatUI()}
-function coopStart(){if(!net||!net.host||!net.open())return;const sd=Math.random()*1e9|0;net.send({k:'start',seed:sd});newGame(sd)}
-function leave(){running=false;over=false;paused=false;coop=false;if(net){net.close();net=null}opName='';snapA=snapB=null;chatLog=[];chatUI();
+function coopStart(){if(autoT){clearInterval(autoT);autoT=0}if(!net||!net.host||!net.open())return;const sd=Math.random()*1e9|0;net.send({k:'start',seed:sd});newGame(sd)}
+function leave(){if(autoT){clearInterval(autoT);autoT=0}running=false;over=false;paused=false;coop=false;if(net){net.close();net=null}opName='';snapA=snapB=null;chatLog=[];chatUI();
  $('#lov').classList.remove('on');$('#rk1').hidden=false;$('#shareBtn').hidden=false;$('#againBtn').textContent='もう一回';$('#vsbar').hidden=true;
  try{history.replaceState(null,'',location.pathname)}catch(e){}goHome()}
 /* ---------- チャット（協力プレイ） ---------- */
@@ -512,14 +530,20 @@ function chatAdd(m){chatLog.push(m);if(chatLog.length>80)chatLog.shift();chatRen
 function chatSend(t){t=String(t||'').trim().slice(0,60);if(!t)return;if(!net||!net.open()){toast('相手とつながっていません');return}net.send({k:'chat',t});chatAdd({me:1,t})}
 $('#chatStamps').addEventListener('click',e=>{const b=e.target.closest('button');if(b)chatSend(b.textContent)});
 $('#chatForm').addEventListener('submit',e=>{e.preventDefault();const i=$('#chatIn');chatSend(i.value);i.value=''});
-$('#createBtn').addEventListener('click',()=>{if(!needName())return;enterNet(rid(6),true)});
-$('#joinBtn').addEventListener('click',()=>{if(!needName())return;const c=$('#codeIn').value.trim().toLowerCase().replace(/[^a-z0-9]/g,'');if(c.length<4){toast('部屋コードを確認してね');return}enterNet(c,false)});
+$('#createBtn').addEventListener('click',()=>{needName();enterNet(rid(6),true);if(net)shareInvite()});
+$('#lovS').addEventListener('click',()=>{if(!shareInvite())$('#lovC').click()});
+$('#codeTg').addEventListener('click',()=>{$('#codeRow').hidden=!$('#codeRow').hidden;if(!$('#codeRow').hidden)$('#codeIn').focus()});
+$('#govGo').addEventListener('click',()=>{needName($('#govN'));$('#gov').classList.remove('on');enterNet($('#codeIn').value,false)});
+$('#govX').addEventListener('click',()=>{$('#gov').classList.remove('on');try{history.replaceState(null,'',location.pathname)}catch(e){}});
+$('#joinBtn').addEventListener('click',()=>{needName();const c=$('#codeIn').value.trim().toLowerCase().replace(/[^a-z0-9]/g,'');if(c.length<4){toast('部屋コードを確認してね');return}enterNet(c,false)});
 $('#startBtn').addEventListener('click',coopStart);
 $('#leaveBtn').addEventListener('click',leave);
 $('#lovC').addEventListener('click',()=>{const u=$('#lovU').value,ta=$('#lovU');const fb=()=>{ta.focus();ta.select();ta.setSelectionRange(0,u.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}return ok?Promise.resolve():Promise.reject()};
  (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(u).catch(fb):fb()).then(()=>{$('#lovC').textContent='コピーしました！';toast('URLをコピーしました')}).catch(()=>{ta.select();toast('URLを長押ししてコピーしてね')})});
 $('#lovU').addEventListener('focus',()=>$('#lovU').select());
-{const hc=(location.hash.match(/^#r-([a-z0-9]{4,8})$/)||[])[1];if(hc){$('#codeIn').value=hc;$('#coopNote').textContent=`部屋 ${hc} に招待されています。名前を入れて「入る」を押してね。`}}
+{const m=location.hash.match(/^#r-([a-z0-9]{4,8})(?:~(.{1,90}))?$/);if(m){let hn='';try{hn=decodeURIComponent(m[2]||'').slice(0,10)}catch(e){}
+ $('#codeIn').value=m[1];$('#codeRow').hidden=false;$('#govT').textContent=hn?`${hn}さんが「ころまる」の協力プレイにさそっています`:'友達が「ころまる」の協力プレイにさそっています';
+ $('#govN').value=me.name||'';$('#gov').classList.add('on')}}
 
 addEventListener('hashchange',()=>{const c=parseChal();if(c){addFriend(c);if(!running){chal=c;homeUI()}}});
 $('#rankBtn').addEventListener('click',()=>{rank($('#rk2'),'me');$('#rov').classList.add('on')});
@@ -531,7 +555,7 @@ document.addEventListener('dblclick',e=>{if(e.target.closest('#play'))e.preventD
 document.addEventListener('gesturestart',e=>e.preventDefault());
 }
 </script>
-<div class="hlp" id="hlp" role="dialog" aria-label="ころまるのあそびかた"><div class="in"><div class="hd"><h2>ころまるのあそびかた</h2><button id="helpX">とじる</button></div><div class="hc"><h3>きほん</h3><ul><li>画面を指でなぞって落とす場所を決め、指をはなすと動物が落ちます。</li><li>同じ動物どうしがくっつくと、ひとつ大きな動物に育ちます。</li><li>点線より上にはみ出したままになると、おしまいです。</li></ul></div><div class="hc"><h3>育つ順番と点数</h3><p style="font-size:20px;line-height:1.6">🐣›🐥›🐭›🐹›🐰›🐱›🐶›🐨›🐼›🐻›🐳</p><ul><li>大きい動物ができるほど、たくさん点がもらえます（🐥＝3点 … 🐳＝66点）。</li><li>🐳どうしをくっつけると、2匹とも消えて100点！</li></ul></div><div class="hc"><h3>友達とスコア勝負</h3><ul><li>終わったら「友達に挑戦状を送る」を押すとURLが出るので、コピーしてLINEなどで送ります。</li><li>ホームの「ランキングを見る」→「じぶん」の「📨 挑戦状」からも、前の記録で挑戦状を送れます。</li><li>友達は、あなたと同じ順番で落ちてくる動物でスコアに挑戦できます。</li><li>終わると勝ち負けが出て、「結果を送る」で返事ができます。</li></ul></div><div class="hc"><h3>ランキング</h3><ul><li><b>じぶん</b>：この端末でとったスコアのトップ3。</li><li><b>友達</b>：届いた挑戦状や結果のリンクを開くと、その人のスコアが入ります。</li><li>記録はそれぞれのスマホの中に保存されます。</li></ul></div><div class="hc"><h3>ふたりで協力</h3><ul><li>「部屋をつくる」を押して、出てきたURLを友達に送ります。</li><li>友達がURLを開いて「入る」を押したら、部屋をつくった人が「スタート」。</li><li>ひとつの箱に、ふたりで順番に1個ずつ落とします。画面の上に、だれの番か出ます。</li><li>ふたりの点数は「ふたりベスト」として残ります。</li><li>画面の下に<b>チャット</b>がいつも出ていて、遊びながら見られます。「ナイス！」などのスタンプもワンタッチで送れます。</li></ul></div><div class="hc"><h3>そのほか</h3><ul><li>右上の「ストップ」で一時停止できます。アプリを閉じたときも自動で止まります。</li></ul></div><button onclick="document.getElementById('hlp').classList.remove('on')">とじる</button></div></div>
+<div class="hlp" id="hlp" role="dialog" aria-label="ころまるのあそびかた"><div class="in"><div class="hd"><h2>ころまるのあそびかた</h2><button id="helpX">とじる</button></div><div class="hc"><h3>きほん</h3><ul><li>画面を指でなぞって落とす場所を決め、指をはなすと動物が落ちます。</li><li>同じ動物どうしがくっつくと、ひとつ大きな動物に育ちます。</li><li>点線より上にはみ出したままになると、おしまいです。</li></ul></div><div class="hc"><h3>育つ順番と点数</h3><p style="font-size:20px;line-height:1.6">🐣›🐥›🐭›🐹›🐰›🐱›🐶›🐨›🐼›🐻›🐳</p><ul><li>大きい動物ができるほど、たくさん点がもらえます（🐥＝3点 … 🐳＝66点）。</li><li>🐳どうしをくっつけると、2匹とも消えて100点！</li></ul></div><div class="hc"><h3>友達とスコア勝負</h3><ul><li>終わったら「友達に挑戦状を送る」を押すとURLが出るので、コピーしてLINEなどで送ります。</li><li>ホームの「ランキングを見る」→「じぶん」の「📨 挑戦状」からも、前の記録で挑戦状を送れます。</li><li>友達は、あなたと同じ順番で落ちてくる動物でスコアに挑戦できます。</li><li>終わると勝ち負けが出て、「結果を送る」で返事ができます。</li></ul></div><div class="hc"><h3>ランキング</h3><ul><li><b>じぶん</b>：この端末でとったスコアのトップ3。</li><li><b>友達</b>：届いた挑戦状や結果のリンクを開くと、その人のスコアが入ります。</li><li>記録はそれぞれのスマホの中に保存されます。</li></ul></div><div class="hc"><h3>ふたりで協力</h3><ul><li>「🤝 友達をさそって遊ぶ」を押して、LINEなどで友達にURLを送ります。</li><li>友達がURLを開いて「さんかする！」を押すと、そろった時点で自動でスタートします。</li><li>名前が空のときは、動物の名前が自動でつきます。</li><li>ひとつの箱に、ふたりで順番に1個ずつ落とします。画面の上に、だれの番か出ます。</li><li>ふたりの点数は「ふたりベスト」として残ります。</li><li>画面の下に<b>チャット</b>がいつも出ていて、遊びながら見られます。「ナイス！」などのスタンプもワンタッチで送れます。</li></ul></div><div class="hc"><h3>そのほか</h3><ul><li>右上の「ストップ」で一時停止できます。アプリを閉じたときも自動で止まります。</li></ul></div><button onclick="document.getElementById('hlp').classList.remove('on')">とじる</button></div></div>
 <script>{const h=document.getElementById('hlp');document.getElementById('helpBtn').addEventListener('click',()=>{h.classList.add('on');h.scrollTop=0});document.getElementById('helpX').addEventListener('click',()=>h.classList.remove('on'))}</script>
 </body>
 </html>
