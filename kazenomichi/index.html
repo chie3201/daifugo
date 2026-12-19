@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="かぜのみち">
+<meta name="theme-color" content="#24305e">
+<title>かぜのみち</title>
+<meta name="description" content="紙ひこうきで川の上を飛んで、岩や橋をよけながらどこまでも進む3Dゲーム。">
+<style>
+:root{--ink:#fff;--mut:#ffffffb8;--acc:#ff8a5a;--glass:#0e1430a8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#24305e;color:var(--ink);font:16px/1.5 "Hiragino Maru Gothic ProN","Hiragino Sans",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;font-weight:800;border:0;border-radius:18px;min-height:52px;padding:0 20px;color:#fff;background:#ffffff26;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:inset 0 0 0 1.5px #ffffff55;cursor:pointer}
+button.pri{background:linear-gradient(180deg,#ffa06a,#ff6f4a);box-shadow:0 6px 18px #ff6f4a66}
+.scr{position:fixed;inset:0;display:none;z-index:10}.scr.on{display:grid}
+#home{place-items:end center;padding:24px 22px calc(28px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0000 35%,#0b1028aa)}
+.hero{position:fixed;top:calc(9vh + env(safe-area-inset-top));left:0;right:0;text-align:center;pointer-events:none}
+.hero h1{margin:0;font-size:clamp(44px,13vw,72px);letter-spacing:.08em;font-weight:900;text-shadow:0 4px 24px #0006}
+.hero p{margin:4px 0 0;color:var(--mut);font-weight:700;text-shadow:0 2px 10px #0008}
+.col{width:min(380px,100%);display:grid;gap:12px}
+.card{background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:22px;padding:14px 16px;box-shadow:inset 0 0 0 1px #ffffff2a}
+.card h2{margin:0 0 6px;font-size:15px;color:#ffd8b8}
+ol.rk{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+ol.rk li{display:flex;align-items:center;gap:10px;background:#ffffff14;border-radius:12px;padding:6px 10px}
+ol.rk li.me{box-shadow:inset 0 0 0 2px #ffd08a}
+ol.rk .no{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#ffffff2a;font-weight:800;font-size:13px}
+ol.rk li:first-child .no{background:#ffc04a;color:#3a2400}
+ol.rk b{font-size:18px}.sb{margin-left:auto;color:var(--mut);font-size:13px}
+#hud{position:fixed;inset:0;pointer-events:none;display:none;z-index:5}#hud.on{display:block}
+.dist{position:absolute;top:calc(12px + env(safe-area-inset-top));left:0;right:0;text-align:center;font-size:34px;font-weight:900;text-shadow:0 2px 12px #0007;font-variant-numeric:tabular-nums}
+.orb{position:absolute;top:calc(20px + env(safe-area-inset-top));left:16px;font-weight:800;font-size:18px;text-shadow:0 2px 10px #0008}
+#pauseBtn{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;pointer-events:auto;min-height:44px;width:48px;padding:0;border-radius:14px}
+.ov{place-items:center;padding:22px;background:#0b1028a6;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.ov .card{width:min(360px,100%);display:grid;gap:12px;text-align:center}
+.big{font-size:48px;font-weight:900;line-height:1.1}
+.note{color:var(--mut);margin:0;font-size:14px}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4}
+.toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translate(-50%,-10px);background:#0e1430cc;padding:8px 16px;border-radius:999px;font-weight:800;opacity:0;transition:.25s;pointer-events:none;z-index:20;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.hlp{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:20px;background:#0b1028c0}.hlp.on{display:grid}
+.hlp ul{margin:0;padding-left:1.2em;text-align:left;line-height:1.7}.hlp h3{margin:6px 0 2px;font-size:15px;color:#ffd8b8;text-align:left}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="flash"></div>
+<div id="hud"><div class="dist" id="distT">0 m</div><div class="orb">✨ <span id="orbT">0</span></div>
+ <button id="pauseBtn" aria-label="ストップ"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="3" y="2" width="5" height="16" rx="1.5" fill="#fff"/><rect x="12" y="2" width="5" height="16" rx="1.5" fill="#fff"/></svg></button></div>
+
+<section class="scr on" id="home">
+ <div class="hero"><h1>かぜのみち</h1><p>紙ひこうきで、どこまでも</p></div>
+ <div class="col">
+  <button class="pri" id="playBtn" style="min-height:62px;font-size:22px">とびたつ！</button>
+  <div class="card"><h2>🏆 ランキング</h2><ol class="rk" id="rkHome"></ol></div>
+  <button id="helpBtn">📖 あそびかた</button>
+ </div>
+</section>
+
+<section class="scr ov" id="ov"><div class="card">
+ <div class="note">とんだきょり</div><div class="big" id="ovD">0 m</div><p class="note" id="ovO"></p>
+ <p id="ovB" style="margin:0;font-weight:800;color:#ffd08a"></p>
+ <h2>🏆 ランキング</h2><ol class="rk" id="rkOv"></ol>
+ <button class="pri" id="againBtn">もう一回</button><button id="homeBtn">ホームへ</button></div></section>
+
+<section class="scr ov" id="pov"><div class="card"><div class="big" style="font-size:30px">ストップ中</div>
+ <button class="pri" id="resumeBtn">つづける</button><button id="quitBtn">やめてもどる</button></div></section>
+
+<div class="hlp" id="hlp"><div class="card" style="width:min(380px,100%);max-height:85vh;overflow:auto">
+ <h2 style="font-size:20px;color:#fff;text-align:center">かぜのみち のあそびかた</h2>
+ <h3>そうさ</h3><ul><li><b>スマホ</b>：画面を指でなぞると、なぞった方向に紙ひこうきが動きます（上下・左右）。</li><li><b>パソコン</b>：マウスのカーソルのいちに飛んでいきます。矢印キーでもOK。</li></ul>
+ <h3>ルール</h3><ul><li>川の上を、ぶつかるまでどこまでも進みます。</li><li>🪨 岩の柱・うかぶ岩・石の橋をよけよう。石の橋は<b>上か下</b>をくぐりぬけます。</li><li>進むほど、どんどん速くなります。</li><li>✨ ひかりのたまを集めよう。</li><li>夕やけ → 夜 → 朝 → 昼 と、空がかわっていきます。</li><li>ランキングは、とんだきょりが長い順に3位まで、この端末に残ります。</li></ul>
+ <button id="helpX" style="margin-top:10px;width:100%">とじる</button></div></div>
+<div class="toast" id="toast"></div>
+<script src="game.js"></script>
+</body>
+</html>
