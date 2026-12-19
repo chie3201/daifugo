@@ -50,6 +50,29 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
 .vsbar.win{background:#e3f4f2;color:#2f7d79}
 #cv{display:block;touch-action:none;border-radius:18px}
 .lad2{display:block;margin-bottom:calc(6px + env(safe-area-inset-bottom));opacity:.9}
+/* チャット */
+#chatBtn{position:fixed;right:14px;bottom:calc(64px + env(safe-area-inset-bottom));width:50px;height:50px;min-height:0;padding:0;border-radius:50%;font-size:24px;z-index:35;background:var(--acc);color:#fff;box-shadow:0 4px 14px #4fa6a266}
+#chatBtn[hidden]{display:none}
+#chatBtn .nb{position:absolute;top:-2px;right:-2px;min-width:20px;height:20px;border-radius:10px;background:var(--hot);color:#fff;font-size:12px;line-height:20px;padding:0 5px;border:2px solid #fff}
+#chatBtn .nb[hidden]{display:none}
+#chat{position:fixed;left:0;right:0;bottom:0;z-index:36;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -6px 24px #8a554833;display:none;flex-direction:column;max-height:52vh;max-height:52dvh;padding:10px 12px calc(10px + env(safe-area-inset-bottom));gap:8px;max-width:520px;margin:0 auto}
+#chat.on{display:flex}
+body.chatOn .ov{place-items:start center}body.chatOn .ov .box{max-height:calc(100vh - 52vh - 30px);max-height:calc(100dvh - 52dvh - 30px)}
+#chat .hd{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--brn)}
+#chat .hd button{margin-left:auto;min-height:36px;padding:0 12px;box-shadow:none;background:var(--pan2)}
+#chatLog{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px;min-height:80px;-webkit-user-select:text;user-select:text}
+.cm{max-width:80%;padding:6px 11px;border-radius:14px;font-size:14px;line-height:1.4;word-break:break-word;background:var(--pan2);color:var(--ink);align-self:flex-start}
+.cm small{display:block;font-size:11px;color:var(--mut);font-weight:800}
+.cm.me{align-self:flex-end;background:#dff2f0}
+.cm.sys{align-self:center;background:none;color:var(--mut);font-size:12px;padding:0}
+#chatStamps{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+#chatStamps button{flex:0 0 auto;min-height:36px;padding:0 12px;font-size:14px;box-shadow:none;background:#fff3ec;border-radius:99px}
+#chatForm{display:flex;gap:6px}
+#chatIn{flex:1;font:inherit;font-size:16px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;color:var(--ink);background:#fffaf5}
+#chatForm button{flex:0 0 auto;background:var(--acc);color:#fff}
+.chatpop{position:fixed;left:50%;top:calc(96px + env(safe-area-inset-top));transform:translateX(-50%);z-index:34;max-width:86vw;background:#fff;border:2px solid var(--acc);color:var(--ink);font-weight:800;font-size:14px;padding:6px 14px;border-radius:16px;box-shadow:var(--sh);pointer-events:none;animation:cpop 3.6s forwards;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chatpop small{color:var(--acc);margin-right:6px}
+@keyframes cpop{0%{opacity:0;transform:translate(-50%,-8px)}8%{opacity:1;transform:translate(-50%,0)}85%{opacity:1}100%{opacity:0}}
 .ov{position:fixed;inset:0;background:#f6f0ebcc;display:none;place-items:center;z-index:30;padding:20px}
 .ov.on{display:grid}
 .ov .box{width:min(360px,100%);text-align:center;max-height:calc(100vh - 40px);overflow:auto}
@@ -100,7 +123,7 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
   <button class="pri" id="playBtn" style="min-height:56px;font-size:20px">あそぶ</button>
   <div class="best" id="bestHome"></div>
   <button id="rankBtn">🏆 ランキングを見る</button>
-  <div class="box"><h2 style="font-size:20px;margin:0">🤝 ふたりで協力</h2><p class="note" id="coopNote" style="margin:0">ひとつの箱に、ふたりで順番に1個ずつ落とします。</p>
+  <div class="box"><h2 style="font-size:20px;margin:0">🤝 ふたりで協力</h2><p class="note" id="coopNote" style="margin:0">ひとつの箱に、ふたりで順番に1個ずつ落とします。💬チャットもできるよ。</p>
    <button class="hot" id="createBtn">部屋をつくる</button>
    <div class="row"><input id="codeIn" maxlength="8" placeholder="部屋コード" autocapitalize="off" autocomplete="off"><button id="joinBtn" style="flex:0 0 auto">入る</button></div></div>
 <button id="helpBtn">📖 あそびかた</button>
@@ -120,6 +143,12 @@ h1,h2{margin:0;font-weight:800;color:var(--brn);line-height:1.1}
  <canvas class="lad2" id="lad2"></canvas>
 </section>
 
+<button id="chatBtn" hidden aria-label="チャット">💬<span class="nb" id="chatNb" hidden>0</span></button>
+<div id="chat" role="dialog" aria-label="チャット"><div class="hd">💬 チャット<span class="note" id="chatWho" style="margin:0;font-weight:500"></span><button id="chatX">とじる</button></div>
+ <div id="chatLog"></div>
+ <div id="chatStamps"></div>
+ <form id="chatForm"><input id="chatIn" maxlength="60" placeholder="メッセージを入力" autocomplete="off" enterkeyhint="send"><button type="submit">送る</button></form>
+</div>
 <div class="ov" id="pov"><div class="box"><h2>ストップ中</h2><p class="note" id="povS"></p><button class="pri" id="resumeBtn">再開する</button><button id="quitBtn">やめてもどる</button></div></div>
 <div class="ov" id="ov"><div class="box">
  <h2 id="ovT">おしまい！</h2>
@@ -452,8 +481,8 @@ function coopOver(sc){over=true;running=false;paused=false;$('#pov').classList.r
   $('#ovC').hidden=false;$('#ovC').textContent=`${me.name||'あなた'}さん と ${opName||'あいて'}さん の協力プレイ`;
   $('#rk1').hidden=true;$('#shareBtn').hidden=true;$('#againBtn').textContent=net&&net.host?'もう一回':'もう一回（相手に伝える）';$('#ov').classList.add('on')},600)}
 function onMsg(d){
- if(d.k==='hi'){opName=String(d.name||'あいて').slice(0,10);lobbyUI();hud()}
- else if(d.k==='start'&&isGuest()&&Number.isFinite(d.seed)){newGame(d.seed)}
+ if(d.k==='hi'){const had=opName;opName=String(d.name||'あいて').slice(0,10);if(!had)chatAdd({sys:1,t:`${opName}さんとつながりました`});lobbyUI();hud();chatUI()}
+ else if(d.k==='start'&&isGuest()&&Number.isFinite(d.seed)){chatOpen(false);newGame(d.seed)}
  else if(d.k==='st'&&isGuest()&&running)applySt(d)
  else if(d.k==='aim'&&net&&net.host&&turn===1)opAim=Math.max(0,Math.min(CW,+d.x||0))
  else if(d.k==='drop'&&net&&net.host&&running&&!over&&!paused&&turn===1&&cool<=0)doDrop(Math.max(0,Math.min(CW,+d.x||0)))
@@ -461,8 +490,9 @@ function onMsg(d){
  else if(d.k==='again'&&net&&net.host&&over){coopStart()}
  else if(d.k==='pause'){pause(opName||'あいて')}
  else if(d.k==='resume'){resume(true)}
+ else if(d.k==='chat'&&typeof d.t==='string'){chatAdd({n:opName||'あいて',t:d.t.slice(0,60)})}
 }
-function onState(s){if(s==='close'){toast('相手との接続が切れました');const was=opName;opName='';if(coop&&running&&!over){if(net.host){over=true;running=false;coopOver(score)}else{over=true;running=false;coopOver(score)}}}lobbyUI()}
+function onState(s){if(s==='close'){toast('相手との接続が切れました');const was=opName;if(was)chatAdd({sys:1,t:`${was}さんとの接続が切れました`});opName='';if(coop&&running&&!over){if(net.host){over=true;running=false;coopOver(score)}else{over=true;running=false;coopOver(score)}}}lobbyUI()}
 function lobbyUI(){if(!net)return;$('#lCode').textContent=net.code;$('#lovU').value=inviteURL();
  $('#lPlayers').innerHTML=`<div class="who"><span class="dot"></span>${esc(me.name||'あなた')}（あなた${net.host?'・部屋をつくった人':''}）</div>`+(net.open()?`<div class="who op"><span class="dot"></span>${esc(opName||'あいて')}</div>`:'');
  $('#lStatus').textContent=net.open()?(net.host?'そろいました！「スタート」を押してね':'部屋をつくった人がスタートするのを待っています'):(net.host?'友達が入るのを待っています…':'部屋に接続中…');
@@ -471,11 +501,27 @@ const inviteURL=()=>location.origin+location.pathname+'#r-'+net.code;
 function needName(){const n=$('#nameIn').value.trim().slice(0,10);if(!n){toast('先に名前を入れてね');$('#nameIn').focus();return false}me.name=n;ls('km-me',me);return true}
 function enterNet(code,host){if(!window.Peer){toast('通信の準備ができませんでした。ページを開き直してね');return}
  coop=true;chal=null;try{history.replaceState(null,'','#r-'+code)}catch(e){}
- net=makeNet(code,host,onMsg,onState);$('#lov').classList.add('on');lobbyUI()}
-function coopStart(){if(!net||!net.host||!net.open())return;const sd=Math.random()*1e9|0;net.send({k:'start',seed:sd});newGame(sd)}
-function leave(){running=false;over=false;paused=false;coop=false;if(net){net.close();net=null}opName='';snapA=snapB=null;
+ net=makeNet(code,host,onMsg,onState);chatLog=[];chatUnread=0;chatRender();$('#lov').classList.add('on');lobbyUI();chatUI()}
+function coopStart(){if(!net||!net.host||!net.open())return;chatOpen(false);const sd=Math.random()*1e9|0;net.send({k:'start',seed:sd});newGame(sd)}
+function leave(){running=false;over=false;paused=false;coop=false;if(net){net.close();net=null}opName='';snapA=snapB=null;chatLog=[];chatUnread=0;chatUI();
  $('#lov').classList.remove('on');$('#rk1').hidden=false;$('#shareBtn').hidden=false;$('#againBtn').textContent='もう一回';$('#vsbar').hidden=true;
  try{history.replaceState(null,'',location.pathname)}catch(e){}goHome()}
+/* ---------- チャット（協力プレイ） ---------- */
+const STAMPS=['よろしく！','ナイス！','ありがとう','ドンマイ','あぶない！','そこそこ！','もう一回やろう','👍','😆','😱'];
+let chatLog=[],chatUnread=0;
+$('#chatStamps').innerHTML=STAMPS.map(t=>`<button type="button">${t}</button>`).join('');
+function chatUI(){$('#chatBtn').hidden=!(coop&&net);$('#chatNb').hidden=!chatUnread;$('#chatNb').textContent=chatUnread>9?'9+':chatUnread;$('#chatWho').textContent=opName?`${opName}さん と`:'';
+ if(!(coop&&net))chatOpen(false)}
+function chatRender(){const L=$('#chatLog');L.innerHTML=chatLog.length?chatLog.map(m=>m.sys?`<div class="cm sys">${esc(m.t)}</div>`:`<div class="cm ${m.me?'me':''}">${m.me?'':`<small>${esc(m.n)}</small>`}${esc(m.t)}</div>`).join(''):'<div class="cm sys">スタンプやメッセージを送ってみよう</div>';L.scrollTop=L.scrollHeight}
+function chatAdd(m){chatLog.push(m);if(chatLog.length>80)chatLog.shift();const open=$('#chat').classList.contains('on');
+ if(!m.me&&!m.sys){if(!open){chatUnread++;const e=document.createElement('div');e.className='chatpop';e.innerHTML=`<small>${esc(m.n)}</small>${esc(m.t)}`;document.querySelectorAll('.chatpop').forEach(x=>x.remove());document.body.appendChild(e);setTimeout(()=>e.remove(),3700)}}
+ chatRender();chatUI()}
+function chatSend(t){t=String(t||'').trim().slice(0,60);if(!t)return;if(!net||!net.open()){toast('相手とつながっていません');return}net.send({k:'chat',t});chatAdd({me:1,t})}
+function chatOpen(v){$('#chat').classList.toggle('on',v);document.body.classList.toggle('chatOn',v)}
+$('#chatBtn').addEventListener('click',()=>{const c=$('#chat');chatOpen(!c.classList.contains('on'));if(c.classList.contains('on')){chatUnread=0;chatRender();chatUI()}});
+$('#chatX').addEventListener('click',()=>chatOpen(false));
+$('#chatStamps').addEventListener('click',e=>{const b=e.target.closest('button');if(b)chatSend(b.textContent)});
+$('#chatForm').addEventListener('submit',e=>{e.preventDefault();const i=$('#chatIn');chatSend(i.value);i.value=''});
 $('#createBtn').addEventListener('click',()=>{if(!needName())return;enterNet(rid(6),true)});
 $('#joinBtn').addEventListener('click',()=>{if(!needName())return;const c=$('#codeIn').value.trim().toLowerCase().replace(/[^a-z0-9]/g,'');if(c.length<4){toast('部屋コードを確認してね');return}enterNet(c,false)});
 $('#startBtn').addEventListener('click',coopStart);
@@ -490,12 +536,12 @@ $('#rankBtn').addEventListener('click',()=>{rank($('#rk2'),'me');$('#rov').class
 $('#rkClose').addEventListener('click',()=>$('#rov').classList.remove('on'));
 window.__km={get coop(){return coop},get turn(){return turn},get myTurn(){return myTurn()},get net(){return net},get balls(){return balls},get score(){return score},set aim(v){aimX=v},drop,get over(){return over},get clock(){return clock}};
 
-let lastTouch=0;document.addEventListener('touchend',e=>{if(!e.target.closest('#play')||e.target.closest('#stopBtn'))return;const n=Date.now();if(n-lastTouch<350)e.preventDefault();lastTouch=n},{passive:false});
+let lastTouch=0;document.addEventListener('touchend',e=>{if(!e.target.closest('#play')||e.target.closest('#stopBtn')||e.target.closest('#chat,#chatBtn'))return;const n=Date.now();if(n-lastTouch<350)e.preventDefault();lastTouch=n},{passive:false});
 document.addEventListener('dblclick',e=>{if(e.target.closest('#play'))e.preventDefault()},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 }
 </script>
-<div class="hlp" id="hlp" role="dialog" aria-label="ころまるのあそびかた"><div class="in"><div class="hd"><h2>ころまるのあそびかた</h2><button id="helpX">とじる</button></div><div class="hc"><h3>きほん</h3><ul><li>画面を指でなぞって落とす場所を決め、指をはなすと動物が落ちます。</li><li>同じ動物どうしがくっつくと、ひとつ大きな動物に育ちます。</li><li>点線より上にはみ出したままになると、おしまいです。</li></ul></div><div class="hc"><h3>育つ順番と点数</h3><p style="font-size:20px;line-height:1.6">🐣›🐥›🐭›🐹›🐰›🐱›🐶›🐨›🐼›🐻›🐳</p><ul><li>大きい動物ができるほど、たくさん点がもらえます（🐥＝3点 … 🐳＝66点）。</li><li>🐳どうしをくっつけると、2匹とも消えて100点！</li></ul></div><div class="hc"><h3>友達とスコア勝負</h3><ul><li>終わったら「友達に挑戦状を送る」を押すとURLが出るので、コピーしてLINEなどで送ります。</li><li>ホームの「ランキングを見る」→「じぶん」の「📨 挑戦状」からも、前の記録で挑戦状を送れます。</li><li>友達は、あなたと同じ順番で落ちてくる動物でスコアに挑戦できます。</li><li>終わると勝ち負けが出て、「結果を送る」で返事ができます。</li></ul></div><div class="hc"><h3>ランキング</h3><ul><li><b>じぶん</b>：この端末でとったスコアのトップ3。</li><li><b>友達</b>：届いた挑戦状や結果のリンクを開くと、その人のスコアが入ります。</li><li>記録はそれぞれのスマホの中に保存されます。</li></ul></div><div class="hc"><h3>ふたりで協力</h3><ul><li>「部屋をつくる」を押して、出てきたURLを友達に送ります。</li><li>友達がURLを開いて「入る」を押したら、部屋をつくった人が「スタート」。</li><li>ひとつの箱に、ふたりで順番に1個ずつ落とします。画面の上に、だれの番か出ます。</li><li>ふたりの点数は「ふたりベスト」として残ります。</li></ul></div><div class="hc"><h3>そのほか</h3><ul><li>右上の「ストップ」で一時停止できます。アプリを閉じたときも自動で止まります。</li></ul></div><button onclick="document.getElementById('hlp').classList.remove('on')">とじる</button></div></div>
+<div class="hlp" id="hlp" role="dialog" aria-label="ころまるのあそびかた"><div class="in"><div class="hd"><h2>ころまるのあそびかた</h2><button id="helpX">とじる</button></div><div class="hc"><h3>きほん</h3><ul><li>画面を指でなぞって落とす場所を決め、指をはなすと動物が落ちます。</li><li>同じ動物どうしがくっつくと、ひとつ大きな動物に育ちます。</li><li>点線より上にはみ出したままになると、おしまいです。</li></ul></div><div class="hc"><h3>育つ順番と点数</h3><p style="font-size:20px;line-height:1.6">🐣›🐥›🐭›🐹›🐰›🐱›🐶›🐨›🐼›🐻›🐳</p><ul><li>大きい動物ができるほど、たくさん点がもらえます（🐥＝3点 … 🐳＝66点）。</li><li>🐳どうしをくっつけると、2匹とも消えて100点！</li></ul></div><div class="hc"><h3>友達とスコア勝負</h3><ul><li>終わったら「友達に挑戦状を送る」を押すとURLが出るので、コピーしてLINEなどで送ります。</li><li>ホームの「ランキングを見る」→「じぶん」の「📨 挑戦状」からも、前の記録で挑戦状を送れます。</li><li>友達は、あなたと同じ順番で落ちてくる動物でスコアに挑戦できます。</li><li>終わると勝ち負けが出て、「結果を送る」で返事ができます。</li></ul></div><div class="hc"><h3>ランキング</h3><ul><li><b>じぶん</b>：この端末でとったスコアのトップ3。</li><li><b>友達</b>：届いた挑戦状や結果のリンクを開くと、その人のスコアが入ります。</li><li>記録はそれぞれのスマホの中に保存されます。</li></ul></div><div class="hc"><h3>ふたりで協力</h3><ul><li>「部屋をつくる」を押して、出てきたURLを友達に送ります。</li><li>友達がURLを開いて「入る」を押したら、部屋をつくった人が「スタート」。</li><li>ひとつの箱に、ふたりで順番に1個ずつ落とします。画面の上に、だれの番か出ます。</li><li>ふたりの点数は「ふたりベスト」として残ります。</li><li>右下の💬ボタンで<b>チャット</b>ができます。「ナイス！」などのスタンプもワンタッチで送れます。相手のメッセージは画面の上にも出ます。</li></ul></div><div class="hc"><h3>そのほか</h3><ul><li>右上の「ストップ」で一時停止できます。アプリを閉じたときも自動で止まります。</li></ul></div><button onclick="document.getElementById('hlp').classList.remove('on')">とじる</button></div></div>
 <script>{const h=document.getElementById('hlp');document.getElementById('helpBtn').addEventListener('click',()=>{h.classList.add('on');h.scrollTop=0});document.getElementById('helpX').addEventListener('click',()=>h.classList.remove('on'))}</script>
 </body>
 </html>
