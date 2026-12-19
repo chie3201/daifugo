@@ -65,7 +65,7 @@ ol.rk li:first-child .no{background:#ffc94a}
 <div class="hlp" id="hlp"><div class="card" style="max-height:86vh;overflow:auto">
  <h1 style="font-size:22px">あそびかた</h1>
  <h3>そうさ</h3><ul><li>画面の<b>どこでもおしてる間</b>は、糸が上にあがります。</li><li><b>はなす</b>と、糸が下にさがります。</li><li>パソコンはスペースキーでもOK。</li></ul>
- <h3>ルール</h3><ul><li>糸の先の針を、トンネルのかべや ブロックにぶつけないように進もう。</li><li>進むほどトンネルがせまく、スピードも速くなります。</li><li>ぶつかったら「ぷつん！」でおしまい。</li><li>ランキングは、くぐったきょりが長い順に3位まで、この端末に残ります。</li></ul>
+ <h3>ルール</h3><ul><li>糸の先の針を、トンネルのかべや ブロックにぶつけないように進もう。</li><li>トンネルはまっすぐ。上・下・まんなかから出てくる ブロックをよけよう。</li><li>進むほどスピードが速くなり、ブロックも大きくなります。</li><li>ぶつかったら「ぷつん！」でおしまい。</li><li>ランキングは、くぐったきょりが長い順に3位まで、この端末に残ります。</li></ul>
  <button id="helpX" style="margin-top:6px">とじる</button></div></div>
 
 <script>
@@ -83,20 +83,21 @@ function resize(){W=innerWidth;H=innerHeight;DPR=Math.min(2,devicePixelRatio||1)
 addEventListener('resize',resize);resize();
 
 /* ゲーム */
-const SEG=6,ACC=950,VMAX=290;
+const SEG=6,ACC=950,VMAX=290,GAP=270;
 let st='home',paused=false,hold=false,started=false,d=0,v=140,hy=200,vy=0,trail=[],segs=[],blocks=[],segX=0,cC=200,cT=200,gapNow=260,nextBlock=600,parts=[],shake=0,tm=0,flash=0;
 const HX=()=>Math.min(VW*.3,150);
 let best=0,hist=ls('ito-hist')||[];if(hist.length)best=hist[0].d;
-function reset(){d=0;v=140;hy=200;vy=0;trail=[];segs=[];blocks=[];segX=0;cC=200;cT=200;gapNow=270;nextBlock=500;parts=[];shake=0;flash=0;started=false;
+function reset(){d=0;v=140;hy=200;vy=0;trail=[];segs=[];blocks=[];segX=0;cC=200;cT=200;gapNow=270;nextBlock=420;parts=[];shake=0;flash=0;started=false;
  while(segX<d+VW+40)genSeg();hud()}
 function genSeg(){
- const dd=segX;const gap=Math.max(118,270-dd*.012);
- if(Math.abs(cC-cT)<2)cT=rnd(gap/2+12,VH-gap/2-12);
- const maxStep=1.2+Math.min(1.4,dd/6000);cC+=clamp(cT-cC,-maxStep,maxStep);
- gapNow+=clamp(gap-gapNow,-.5,.5);
- const wob=Math.sin(dd*.02)*4;
- segs.push({x:segX,t:clamp(cC-gapNow/2+wob,6,VH-gapNow-6),b:0});const s=segs[segs.length-1];s.b=s.t+gapNow;
- if(segX>=nextBlock){const h=rnd(38,62),free=gapNow-h;if(free>=124){const y=s.t+62+rnd(0,free-124);blocks.push({x:segX,y,w:rnd(16,24),h})}nextBlock=segX+rnd(260,420)-Math.min(120,dd*.004)}
+ const dd=segX,T=VH/2-GAP/2,B=VH/2+GAP/2;
+ segs.push({x:segX,t:T,b:B});
+ if(segX>=nextBlock){const lv=clamp(dd/12000,0,1),w=rnd(18,26),r=Math.random();let y,h;
+  if(r<.35){h=rnd(90,110+lv*60);y=T}            // 上からぶらさがり
+  else if(r<.7){h=rnd(90,110+lv*60);y=B-h}       // 下からにょっきり
+  else{h=rnd(40,60+lv*40);y=T+64+rnd(0,GAP-128-h)} // まんなかに浮かぶ
+  blocks.push({x:segX,y,w,h});
+  const vA=Math.min(330,140+dd*.012);nextBlock=segX+Math.max(vA*.8,170)+rnd(0,150-lv*90)}
  segX+=SEG}
 function segAt(x){const i=Math.floor((x-segs[0].x)/SEG);return segs[clamp(i,0,segs.length-1)]}
 function hud(){$('#dist').textContent=Math.floor(d/10)+'m';$('#best').textContent='ベスト '+Math.max(best,Math.floor(d/10))+'m'}
@@ -105,7 +106,7 @@ function crash(){st='over';hold=false;shake=.45;flash=1;if(navigator.vibrate)try
  setTimeout(gameOver,900)}
 function update(dt){tm+=dt;
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=300*dt;p.l-=dt}parts=parts.filter(p=>p.l>0);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt*2.5);
- if(st==='home'){d+=60*dt;hy=segAt(d+HX()).t+gapNow/2+Math.sin(tm*1.6)*30;trail.push({x:d+HX(),y:hy});}
+ if(st==='home'){d+=60*dt;hy=VH/2+Math.sin(tm*1.6)*60;trail.push({x:d+HX(),y:hy});}
  if(st==='play'&&started){
   v=Math.min(330,140+d*.012);d+=v*dt;
   vy+=(hold?-ACC:ACC)*dt;vy=clamp(vy,-VMAX,VMAX);hy+=vy*dt;
