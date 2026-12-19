@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="おえかき">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Yomogi&family=Zen+Old+Mincho:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f2f2f4;--bar:#fff;--ink:#18181b;--sub:#6b6b73;--line:#e2e2e6;--acc:#ff5a36;--chip:#f2f2f4}
 @supports (color:light-dark(#000,#fff)){:root{color-scheme:light dark;--bg:light-dark(#f2f2f4,#141416);--bar:light-dark(#ffffff,#1f1f23);--ink:light-dark(#18181b,#f2f2f4);--sub:light-dark(#6b6b73,#a3a3ad);--line:light-dark(#e2e2e6,#34343a);--acc:#ff5a36;--chip:light-dark(#f2f2f4,#2b2b31)}}
@@ -172,6 +172,21 @@ input[type=range]{accent-color:var(--acc);height:32px}
   </div>
 </div>
 
+<div class="modal" id="textModal" hidden>
+  <div class="box">
+    <h2>文字を入れる</h2>
+    <textarea id="txt" rows="3" placeholder="ここに文字を書いてね" style="font:16px/1.5 inherit;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical;-webkit-user-select:text;user-select:text"></textarea>
+    <div class="row" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span style="color:var(--sub);font-size:14px">書体</span><span id="fonts"></span></div>
+    <div class="sl" style="justify-content:flex-start"><span>大きさ</span><input type="range" id="tsz" min="12" max="200" value="48" aria-label="文字の大きさ"></div>
+    <div class="sl" style="justify-content:flex-start"><button class="tx" id="tOutline" aria-pressed="false" type="button">白いふちどり</button></div>
+    <div id="tprev" style="min-height:60px;max-height:140px;overflow:hidden;background:#fff;border-radius:12px;border:1px solid var(--line);padding:8px;color:#000;white-space:pre-wrap;line-height:1.2"></div>
+    <div class="acts">
+      <button class="ib" id="txtNo">やめる</button>
+      <button class="ib main" id="txtOk">入れる</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="clearModal" hidden>
   <div class="box">
     <h2>ぜんぶ消しますか？</h2>
@@ -201,6 +216,7 @@ const TOOLS = [
   { id: 'pencil', name: 'えんぴつ', size: 4, alpha: 90 },
   { id: 'water', name: '水彩', size: 30, alpha: 60 },
   { id: 'crayon', name: 'クレヨン', size: 14, alpha: 90 },
+  { id: 'text', name: '文字', size: 0, alpha: 100, small: true },
   { id: 'fill', name: '塗りつぶし', short: '塗る', size: 0, alpha: 100 },
   { id: 'eraser', name: '消しゴム', size: 28, alpha: 100 },
   { id: 'sep' },
@@ -222,6 +238,7 @@ function icon(t, c) {
     case 'pencil': return `<svg viewBox="0 0 32 64"><rect x="9" y="20" width="14" height="46" ${b}/><rect x="9" y="20" width="4.6" height="46" fill="${c}" opacity=".85"/><polygon points="9,21 23,21 16,4" fill="#f1cfa6" stroke="${EDGE}"/><polygon points="13.8,10 18.2,10 16,4" fill="${c}"/></svg>`;
     case 'water': return `<svg viewBox="0 0 32 64"><rect x="12.5" y="30" width="7" height="36" rx="3" ${b}/><rect x="10.5" y="21" width="11" height="10" rx="1" fill="#c9c9cf" stroke="${EDGE}"/><path d="M10.5 21 C 10 13 14 6 16 2 C 18 6 22 13 21.5 21 Z" fill="${c}" stroke="${EDGE}"/></svg>`;
     case 'crayon': return `<svg viewBox="0 0 32 64"><rect x="8" y="18" width="16" height="48" rx="2" fill="${c}" stroke="${EDGE}"/><rect x="8" y="28" width="16" height="30" fill="#fff" opacity=".55"/><path d="M8 19 L12 7 L20 7 L24 19 Z" fill="${c}" stroke="${EDGE}"/></svg>`;
+    case 'text': return `<svg viewBox="0 0 24 24"><text x="12" y="19" text-anchor="middle" font-size="20" font-weight="800" font-family="M PLUS Rounded 1c, sans-serif" fill="${c}" stroke="#0003" stroke-width=".5">あ</text></svg>`;
     case 'fill': return `<svg viewBox="0 0 32 64"><rect x="13" y="30" width="6" height="36" rx="3" ${b}/><path d="M6 14 L16 4 L26 14 L16 30 Z" ${b}/><path d="M6 14 L26 14 L16 30 Z" fill="${c}"/><path d="M26 14 C 29 18 29 22 27 24 C 25 22 25 18 26 14 Z" fill="${c}"/></svg>`;
     case 'eraser': return `<svg viewBox="0 0 32 64"><rect x="7" y="20" width="18" height="46" rx="3" ${b}/><rect x="7" y="6" width="18" height="18" rx="4" fill="#ff9fb4" stroke="${EDGE}"/></svg>`;
     case 'lasso': return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 3"><path d="M7 18c-3-1-4-4-3-7 2-6 13-8 16-3 2 4-3 8-9 8"/><path d="M8 16c1 2 0 4-2 5" stroke-dasharray="0"/></svg>`;
@@ -232,7 +249,7 @@ function icon(t, c) {
 
 function renderTray() {
   $('tray').innerHTML = TOOLS.map(t => t.id === 'sep' ? '<div class="sep"></div>' :
-    `<button class="tool${t.sel ? ' sel' : ''}${t.id === tool ? ' on' : ''}" data-t="${t.id}" aria-pressed="${t.id === tool}" aria-label="${t.name}">${icon(t.id, color)}<small>${t.short || t.name}</small></button>`).join('');
+    `<button class="tool${t.sel || t.small ? ' sel' : ''}${t.id === tool ? ' on' : ''}" data-t="${t.id}" aria-pressed="${t.id === tool}" aria-label="${t.name}">${icon(t.id, color)}<small>${t.short || t.name}</small></button>`).join('');
 }
 function renderColors() {
   $('colors').innerHTML = COLORS.map(c => `<button class="sw${c === color ? ' on' : ''}" data-c="${c}" style="background:${c}" role="radio" aria-checked="${c === color}" aria-label="${c}"></button>`).join('') +
@@ -248,9 +265,9 @@ function syncProps() {
   $('alpha').value = t.alpha;
   shows.size && (shows.size(), shows.alpha());
   $('alphaWrap').style.visibility = tool === 'eraser' ? 'hidden' : 'visible';
-  $('size').closest('.sl').style.display = tool === 'fill' ? 'none' : '';
+  $('size').closest('.sl').style.display = tool === 'fill' || tool === 'text' ? 'none' : '';
   $('texWrap').hidden = $('gapWrap').hidden = tool !== 'fill';
-  $('encWrap').hidden = tool === 'fill' || tool === 'eraser';
+  $('encWrap').hidden = tool === 'fill' || tool === 'eraser' || tool === 'text';
   renderTex();
   const d = Math.max(2, Math.min(36, t.size));
   const i = $('dot').firstElementChild;
@@ -268,9 +285,10 @@ let encFill = false;
 $('encBtn').onclick = () => { encFill = !encFill; $('encBtn').setAttribute('aria-pressed', encFill); if (encFill) toast('線で囲むと、中も同じペンで塗れます'); };
 function setTool(id) {
   if (id === tool) return;
+  if (id === 'text') toast('文字を入れたいところをタップしてね');
   if (id === 'fill') toast('タップで囲みの中を塗る・なぞって囲むとその中だけ塗れます');
   if (id === 'fill') { const m = { pencil: 'pencil', crayon: 'crayon', water: 'water', marker: 'marker', pen: 'flat', fountain: 'flat' }[tool]; if (m) fillTex = m; }
-  if (!TOOLS.find(t => t.id === id && t.sel)) commitFloat();
+  if (!TOOLS.find(t => t.id === id && (t.sel || t.id === 'text'))) commitFloat();
   tool = id; renderTray(); syncProps();
 }
 function setColor(c) { color = c; renderTray(); renderColors(); syncProps(); if (cfg().sel) setTool('pen'); }
@@ -303,7 +321,7 @@ function stepper(id, unit) {
   inp.after(wrap); wrap.append(mk('▼', -1), v, mk('▲', 1)); show();
   shows[id] = show;
 }
-stepper('size', ''); stepper('alpha', '%'); stepper('tOp', '%'); stepper('tSize', '%'); stepper('tRot', '°');
+stepper('size', ''); stepper('alpha', '%'); stepper('tOp', '%'); stepper('tSize', '%'); stepper('tRot', '°'); stepper('tsz', '');
 
 /* ---------- canvas size ---------- */
 const prevC = document.createElement('canvas'), pctx = prevC.getContext('2d', { willReadFrequently: true });
@@ -354,6 +372,7 @@ function record(c) {
   updBtns();
 }
 function revert(c) { // put main back to the last recorded state in this area
+  if (!c) return;
   const d = devRect(c); if (!d) return;
   mctx.putImageData(pctx.getImageData(...d), d[0], d[1]);
 }
@@ -640,6 +659,7 @@ function renderSel() {
   }
   if (lasso) ants(lasso.kind === 'rect' ? rectPts(lasso.pts) : lasso.pts, lasso.kind === 'rect');
   $('selbar').hidden = !float;
+  if (float) $('hint').hidden = true;
   updBtns();
 }
 function rectPts(p) { const a = p[0], b = p[p.length - 1]; return [{ x: a.x, y: a.y }, { x: b.x, y: a.y }, { x: b.x, y: b.y }, { x: a.x, y: b.y }]; }
@@ -703,6 +723,48 @@ $('selbar').addEventListener('click', e => {
   }
   renderSel();
 });
+
+/* ---------- text (文字) ---------- */
+const FONTS = [['"M PLUS Rounded 1c"', '800', '丸ゴシック'], ['Yomogi', '400', '手書き風'], ['"Zen Old Mincho"', '700', '明朝'], ['system-ui, sans-serif', '700', 'ふつう']];
+let tFont = 0, tOutline = false, tAt = null;
+function renderFonts() { $('fonts').innerHTML = FONTS.map((f, i) => `<button class="tx" type="button" data-f="${i}" aria-pressed="${i === tFont}" style="font-family:${f[0].replace(/"/g, "'")};font-weight:${f[1]}">${f[2]}</button>`).join(''); }
+function tprev() {
+  const f = FONTS[tFont], p = $('tprev');
+  p.textContent = $('txt').value || 'ここに文字を書いてね';
+  p.style.fontFamily = f[0]; p.style.fontWeight = f[1]; p.style.fontSize = Math.min(48, +$('tsz').value) + 'px'; p.style.color = color;
+  p.style.webkitTextStroke = tOutline ? '0' : ''; p.style.textShadow = tOutline ? '0 0 3px #fff,0 0 3px #fff,0 0 3px #fff' : 'none';
+  p.style.background = tOutline ? '#ddd' : '#fff';
+}
+$('fonts').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { tFont = +b.dataset.f; renderFonts(); tprev(); } });
+$('txt').addEventListener('input', tprev); $('tsz').addEventListener('input', tprev);
+$('tOutline').onclick = () => { tOutline = !tOutline; $('tOutline').setAttribute('aria-pressed', tOutline); tprev(); };
+function openText(at) {
+  tAt = at; renderFonts(); $('txt').value = ''; tprev();
+  $('textModal').hidden = false; setTimeout(() => $('txt').focus(), 50);
+}
+$('txtNo').onclick = () => { $('textModal').hidden = true; };
+$('txtOk').onclick = async () => {
+  const str = $('txt').value.replace(/\s+$/, '');
+  $('textModal').hidden = true; $('txt').blur();
+  if (!str || !tAt) return;
+  const f = FONTS[tFont], size = +$('tsz').value, font = `${f[1]} ${size}px ${f[0]}`;
+  try { await document.fonts.load(font, str); } catch (e) {}
+  const lines = str.split('\n'), lh = size * 1.25, pad = Math.ceil(size * (tOutline ? 0.2 : 0.08));
+  const m = document.createElement('canvas').getContext('2d'); m.font = font;
+  const tw = Math.ceil(Math.max(...lines.map(l => m.measureText(l).width))) + pad * 2, th = Math.ceil(lh * lines.length) + pad * 2;
+  const bx = Math.max(0, Math.min(W - tw, Math.round(tAt.x))), by = Math.max(0, Math.min(H - th, Math.round(tAt.y - size * 0.6)));
+  const fc = document.createElement('canvas'); fc.width = Math.ceil(tw * DPR); fc.height = Math.ceil(th * DPR);
+  const x = fc.getContext('2d'); x.scale(DPR, DPR); x.font = font; x.textBaseline = 'middle'; x.lineJoin = 'round';
+  x.globalAlpha = cfg().alpha / 100;
+  lines.forEach((l, i) => {
+    const y = pad + lh * i + lh / 2;
+    if (tOutline) { x.strokeStyle = '#fff'; x.lineWidth = size * 0.22; x.strokeText(l, pad, y); }
+    x.fillStyle = color; x.fillText(l, pad, y);
+  });
+  commitFloat();
+  float = { c: fc, bx, by, w: tw, h: th, dx: 0, dy: 0, s: 1, pts: [{ x: bx, y: by }, { x: bx + tw, y: by }, { x: bx + tw, y: by + th }, { x: bx, y: by + th }], dirty: { x: bx, y: by, w: tw, h: th } };
+  renderSel(); toast('ドラッグで動かして、「決定」で文字を置けます');
+};
 
 /* ---------- trace (写し絵) ---------- */
 const T = { img: null, x: 0, y: 0, rot: 0, fit: 1, size: 1, op: 0.45, show: true, gray: false, inc: false, move: false };
@@ -850,7 +912,7 @@ function touchDown(e) {
     lockTouch = true; startGesture(); return true;
   }
   if (lockTouch) return true;
-  if (penOnly && !cfg().sel && tool !== 'fill' && !(T.move && T.img)) return true; // one finger does nothing when drawing with Pencil (palm safe)
+  if (penOnly && !cfg().sel && tool !== 'fill' && tool !== 'text' && !(T.move && T.img)) return true; // one finger does nothing when drawing with Pencil (palm safe)
   return false;
 }
 liveC.addEventListener('pointermove', e => {
@@ -880,8 +942,9 @@ liveC.addEventListener('pointerdown', e => {
   if (e.pointerType !== 'touch' && G) { G = null; lockTouch = true; }
   const r = liveC.getBoundingClientRect(), pt = ptOf(e, r);
   if (T.move && T.img) { mode = 'trace'; drag = { x: pt.x, y: pt.y, ox: T.x, oy: T.y }; }
-  else if (cfg().sel) {
+  else if (cfg().sel || tool === 'text') {
     if (inFloat(pt.x, pt.y)) { mode = 'move'; drag = { x: pt.x, y: pt.y, ox: float.dx, oy: float.dy }; }
+    else if (tool === 'text') { commitFloat(); mode = 'textTap'; drag = pt; }
     else { commitFloat(); mode = 'lasso'; lasso = { kind: tool, pts: [pt] }; }
   } else {
     commitFloat();
@@ -913,6 +976,7 @@ function ripple(x, y) { // instant feedback where the fill starts
 function up(e) {
   if (!active || e.pointerId !== active.id) return;
   if (mode === 'draw') endStroke();
+  else if (mode === 'textTap') { const pt = ptOf(e, active.r); if (Math.hypot(pt.x - drag.x, pt.y - drag.y) < 24 / V.s) openText(drag); }
   else if (mode === 'fill') {
     const pt = ptOf(e, active.r), at = drag, c = color, al = cfg().alpha / 100;
     if (at.lasso) { // traced a loop: paint only inside it
@@ -1013,7 +1077,7 @@ $('saveFile').onclick = async () => {
 
 /* ---------- keys ---------- */
 addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT') return;
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
   const m = e.metaKey || e.ctrlKey;
   if (m && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
   else if (m && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
