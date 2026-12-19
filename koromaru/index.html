@@ -487,7 +487,7 @@ function guestUpdate(dt){clock+=dt;cool=Math.max(0,cool-dt);for(const f of fxs)f
 function coopOver(sc){over=true;running=false;paused=false;$('#pov').classList.remove('on');const cb=+ls('km-coop')||0,nb=sc>cb;if(nb)ls('km-coop',sc);
  setTimeout(()=>{$('#ovT').textContent='おしまい！';$('#ovS').textContent=sc+'点';$('#ovB').textContent=nb?'🎉 ふたりベスト更新！':`ふたりベスト ${Math.max(cb,sc)}点`;
   $('#ovC').hidden=false;$('#ovC').textContent=`${me.name||'あなた'}さん と ${opName||'あいて'}さん の協力プレイ`;
-  $('#rk1').hidden=true;$('#shareBtn').hidden=true;$('#againBtn').textContent=net&&net.host?'もう一回':'もう一回（相手に伝える）';$('#ov').classList.add('on')},600)}
+  $('#rk1').hidden=true;$('#shareBtn').hidden=true;$('#againBtn').textContent='もう一回';$('#homeBtn').textContent='おわる';$('#ov').classList.add('on')},600)}
 function onMsg(d){
  if(d.k==='hi'){const had=opName;opName=String(d.name||'あいて').slice(0,10);if(!had)chatAdd({sys:1,t:`${opName}さんとつながりました`});lobbyUI();hud();chatUI();if(net&&net.host&&!running&&!over)autoStart()}
  else if(d.k==='start'&&isGuest()&&Number.isFinite(d.seed)){newGame(d.seed)}
@@ -519,7 +519,7 @@ function enterNet(code,host){if(!window.Peer){toast('通信の準備ができま
  net=makeNet(code,host,onMsg,onState);chatLog=[];chatRender();$('#lov').classList.add('on');lobbyUI();chatUI()}
 function coopStart(){if(autoT){clearInterval(autoT);autoT=0}if(!net||!net.host||!net.open())return;const sd=Math.random()*1e9|0;net.send({k:'start',seed:sd});newGame(sd)}
 function leave(){if(autoT){clearInterval(autoT);autoT=0}running=false;over=false;paused=false;coop=false;if(net){net.close();net=null}opName='';snapA=snapB=null;chatLog=[];chatUI();
- $('#lov').classList.remove('on');$('#rk1').hidden=false;$('#shareBtn').hidden=false;$('#againBtn').textContent='もう一回';$('#vsbar').hidden=true;
+ $('#lov').classList.remove('on');$('#rk1').hidden=false;$('#shareBtn').hidden=false;$('#againBtn').textContent='もう一回';$('#homeBtn').textContent='ホームへ';$('#vsbar').hidden=true;
  try{history.replaceState(null,'',location.pathname)}catch(e){}goHome()}
 /* ---------- チャット（協力プレイ） ---------- */
 const STAMPS=['よろしく！','ナイス！','ありがとう','ドンマイ','あぶない！','そこそこ！','もう一回やろう','👍','😆','😱'];
