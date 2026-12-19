@@ -282,6 +282,8 @@ ladders();
 
 /* ---------- state ---------- */
 let me=ls('km-me')||ls('ts-me')||ls('kp-me')||{name:''};
+// ランキングを一度だけ全部消す（端末ごと）
+if(ls('km-wipe')!==2){try{for(const k of Object.keys(localStorage))if(/^km-(best|hist|fr|coop|img-)/.test(k))localStorage.removeItem(k)}catch(e){}ls('km-wipe',2)}
 let best=+ls('km-best')||0;
 let balls=[],fxs=[],score=0,cur=0,nxt=0,r=null,seed=0,aimX=CW/2,cool=0,running=false,paused=false,over=false,clock=0,acc=0,last=0,uid=0,dangerT=0;
 let chal=null; // {name,score,seed}
