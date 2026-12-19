@@ -91,7 +91,7 @@ body.coopChat .ov .box{max-height:calc(100vh - var(--chatH,150px) - 30px);max-he
 .ov h2{font-size:36px}
 button.lnk{background:none;box-shadow:none;color:var(--mut);font-size:13px;text-decoration:underline;padding:4px}
 .stp{display:flex;gap:8px;align-items:center;font-weight:800;color:var(--brn);text-align:left}.stp .sn{flex:0 0 26px;height:26px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:14px}
-#lov.guest .hostOnly{display:none}#lStatus{font-weight:800;color:var(--brn);font-size:15px}#gov{z-index:34}
+#lov.guest .hostOnly{display:none}#codeRow[hidden]{display:none}#lStatus{font-weight:800;color:var(--brn);font-size:15px}#gov{z-index:34}
 .big{font-size:44px;font-weight:800;color:var(--hot);line-height:1.1;font-variant-numeric:tabular-nums}
 .toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#b48f82e6;color:#fff;font-weight:800;padding:6px 16px;border-radius:99px;opacity:0;transition:opacity .3s;z-index:40;pointer-events:none;white-space:nowrap}
 .toast.on{opacity:1}
@@ -503,7 +503,7 @@ function onMsg(d){
 function onState(s){if(s==='close'){toast('相手との接続が切れました');const was=opName;if(was)chatAdd({sys:1,t:`${was}さんとの接続が切れました`});opName='';if(coop&&running&&!over){if(net.host){over=true;running=false;coopOver(score)}else{over=true;running=false;coopOver(score)}}}lobbyUI()}
 function lobbyUI(){if(!net)return;$('#lCode').textContent=net.code;$('#lovU').value=inviteURL();
  $('#lPlayers').innerHTML=`<div class="who"><span class="dot"></span>${esc(me.name||'あなた')}（あなた${net.host?'・部屋をつくった人':''}）</div>`+(net.open()?`<div class="who op"><span class="dot"></span>${esc(opName||'あいて')}</div>`:'');
- $('#lov').classList.toggle('guest',!net.host);$('#lTitle').textContent=net.host?'🤝 友達をさそおう':'🤝 協力プレイ';
+ $('#lov').classList.toggle('guest',!net.host||net.open());$('#lTitle').textContent=net.host&&!net.open()?'🤝 友達をさそおう':'🤝 協力プレイ';
  $('#lStatus').textContent=autoT?`そろいました！ あと ${autoN} でスタート`:net.open()?(net.host?'そろいました！':'まもなくスタート！'):(net.host?'⏳ 友達が来るのを待っています…':'⏳ 部屋につないでいます…');
  $('#startBtn').hidden=true}
 let autoT=0,autoN=0;
