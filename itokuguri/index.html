@@ -26,6 +26,8 @@ ol.rk li{display:flex;align-items:center;gap:8px;background:#f3eadc;border-radiu
 ol.rk li.me{box-shadow:inset 0 0 0 2px var(--acc)}
 ol.rk .no{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#e3d6c4;font-weight:800;font-size:13px;flex:0 0 auto}
 ol.rk li:first-child .no{background:#ffc94a}
+input{font:inherit;font-size:17px;border:3px solid var(--ink);border-radius:14px;padding:10px 12px;width:100%;background:#fff;color:var(--ink)}
+.tabs{display:flex;gap:6px;margin:6px 0}.tabs button{flex:1;min-height:38px;font-size:14px;border-radius:12px;box-shadow:0 3px 0 var(--ink);padding:0}.tabs button.on{background:var(--ink);color:#fff}
 .sb{margin-left:auto;color:var(--mut);font-size:13px;white-space:nowrap}
 .note{color:var(--mut);margin:0;font-size:14px}
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 12px 0;display:none;z-index:5;pointer-events:none;align-items:center;gap:8px}
@@ -46,8 +48,9 @@ ol.rk li:first-child .no{background:#ffc94a}
 
 <section class="scr on" id="home"><div class="card">
  <h1>いとくぐり<small>糸をあやつって、トンネルをくぐりぬけろ！</small></h1>
+  <input id="nameIn" maxlength="10" placeholder="なまえ（ランキングに出ます）" autocomplete="off">
  <button class="pri" id="playBtn" style="min-height:62px;font-size:22px">あそぶ</button>
- <div style="text-align:left"><b>🏆 ランキング</b><ol class="rk" id="rkHome" style="margin-top:6px"></ol></div>
+ <div style="text-align:left"><b>🏆 ランキング</b><div class="tabs" data-ol="rkHome"><button data-t="me" class="on">じぶん</button><button data-t="all">みんな</button></div><ol class="rk" id="rkHome"></ol><p class="note rkn" style="margin-top:6px"></p></div>
  <button id="helpBtn">📖 あそびかた</button>
 </div></section>
 
@@ -55,7 +58,7 @@ ol.rk li:first-child .no{background:#ffc94a}
  <div style="font-size:30px;font-weight:900">ぷつん！</div>
  <div class="note">くぐったきょり</div><div style="font-size:40px;font-weight:900;color:var(--acc)" id="ovD">0m</div>
  <p id="ovB" style="margin:0;font-weight:800;color:var(--acc)"></p>
- <div style="text-align:left"><b>🏆 ランキング</b><ol class="rk" id="rkOv" style="margin-top:6px"></ol></div>
+ <div style="text-align:left"><b>🏆 ランキング</b><div class="tabs" data-ol="rkOv"><button data-t="me" class="on">じぶん</button><button data-t="all">みんな</button></div><ol class="rk" id="rkOv"></ol><p class="note rkn" style="margin-top:6px"></p></div>
  <button class="pri" id="againBtn">もう一回</button><button id="homeBtn">ホームへ</button>
 </div></section>
 
@@ -65,7 +68,7 @@ ol.rk li:first-child .no{background:#ffc94a}
 <div class="hlp" id="hlp"><div class="card" style="max-height:86vh;overflow:auto">
  <h1 style="font-size:22px">あそびかた</h1>
  <h3>そうさ</h3><ul><li>画面の<b>どこでもおしてる間</b>は、糸が上にあがります。</li><li><b>はなす</b>と、糸が下にさがります。</li><li>パソコンはスペースキーでもOK。</li></ul>
- <h3>ルール</h3><ul><li>糸の先の針を、トンネルのかべや ブロックにぶつけないように進もう。</li><li>トンネルはまっすぐ。上・下・まんなかから出てくる ブロックをよけよう。</li><li>進むほどスピードが速くなり、ブロックも大きくなります。</li><li>ぶつかったら「ぷつん！」でおしまい。</li><li>ランキングは、くぐったきょりが長い順に3位まで、この端末に残ります。</li></ul>
+ <h3>ルール</h3><ul><li>糸の先の針を、トンネルのかべや ブロックにぶつけないように進もう。</li><li>トンネルはまっすぐ。上・下・まんなかから出てくる ブロックをよけよう。</li><li>進むほどスピードが速くなり、ブロックも大きくなります。</li><li>ぶつかったら「ぷつん！」でおしまい。</li><li>ランキングの「じぶん」は、この端末でくぐったきょりのトップ3。</li><li>「みんな」は、いとくぐりで遊んだ人のベスト記録が自動で入ります（名前ときょりだけ）。本名ではなくニックネームがおすすめ。</li></ul>
  <button id="helpX" style="margin-top:6px">とじる</button></div></div>
 
 <script>
@@ -157,15 +160,42 @@ reset();requestAnimationFrame(loop);
 /* そうさ */
 const down=()=>{if(st!=='play'||paused)return;hold=true;if(!started){started=true;$('#tap').classList.remove('on')}};const up=()=>{hold=false};
 cv.addEventListener('pointerdown',e=>{e.preventDefault();down()});addEventListener('pointerup',up);addEventListener('pointercancel',up);
-addEventListener('keydown',e=>{if(e.code==='Space'||e.key==='ArrowUp'){e.preventDefault();if(!e.repeat)down()}else if(e.key==='Escape')pause()});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'||e.key==='ArrowUp'){e.preventDefault();if(!e.repeat)down()}else if(e.key==='Escape')pause()});
 addEventListener('keyup',e=>{if(e.code==='Space'||e.key==='ArrowUp')up()});
 
 /* 画面きりかえ・ランキング */
 const rkHTML=hl=>hist.length?hist.map((h,i)=>`<li${h.at===hl?' class="me"':''}><span class="no">${i+1}</span><b>${h.d}m</b><span class="sb">${new Date(h.at).toLocaleDateString('ja-JP',{month:'numeric',day:'numeric'})}</span></li>`).join(''):'<li><span class="sb" style="margin:0">まだ記録がありません</span></li>';
-function homeUI(){$('#rkHome').innerHTML=rkHTML()}
-function start(){reset();st='play';paused=false;hold=false;['#home','#ov','#pov'].forEach(s=>$(s).classList.remove('on'));$('#hud').classList.add('on');$('#tap').classList.add('on');last=0}
-function gameOver(){const m=Math.floor(d/10),rec={d:m,at:Date.now()};hist.push(rec);hist.sort((a,b)=>b.d-a.d);hist=hist.slice(0,3);ls('ito-hist',hist);best=hist[0].d;
- $('#ovD').textContent=m+'m';$('#ovB').textContent=hist[0].at===rec.at?'🎉 1位の記録！':'';$('#rkOv').innerHTML=rkHTML(rec.at);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let me=ls('ito-me')||{name:''};
+const NICKS=['うさぎ','ねこ','くま','パンダ','ひよこ','きつね','たぬき','ペンギン','りす','こあら'];
+/* みんなのランキング（ntfy.sh で共有。名前ときょりだけ） */
+const NT='https://ntfy.sh/itokuguri-rank-h3v8p2w6';
+let myId=ls('ito-id');if(typeof myId!=='string'||!/^[a-z0-9]{8,16}$/.test(myId)){myId=(Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-6)).replace(/[^a-z0-9]/g,'').padEnd(8,'0').slice(0,16);ls('ito-id',myId)}
+let nrk=ls('ito-net')||{};
+function nrkAdd(id,n,sc,t){if(typeof id!=='string'||!/^[a-z0-9]{8,16}$/.test(id)||id===myId)return 0;n=String(n==null?'':n).trim().slice(0,10);sc=Math.floor(+sc);t=Math.min(+t||0,Date.now());if(!n||!(sc>0)||sc>9999999)return 0;
+ const o=nrk[id];if(o&&o.s>sc)return 0;if(o&&o.s===sc&&o.n===n)return 0;nrk[id]={n,s:sc,t};return 1}
+function nrkSave(){nrk=Object.fromEntries(Object.entries(nrk).sort((a,b)=>b[1].s-a[1].s).slice(0,80));ls('ito-net',nrk)}
+let lastPull=0;
+async function nrkPull(force){if(!force&&Date.now()-lastPull<5000)return;lastPull=Date.now();
+ try{const r=await fetch(NT+'/json?poll=1&since=12h',{cache:'no-store'});if(!r.ok)return;const tx=await r.text();let ch=0;
+  for(const line of tx.split('\n')){if(!line.trim())continue;let m,dd;try{m=JSON.parse(line)}catch(e){continue}if(!m||m.event!=='message'||typeof m.message!=='string')continue;
+   try{dd=JSON.parse(m.message)}catch(e){continue}if(!dd||!Array.isArray(dd.l))continue;for(const x of dd.l.slice(0,40))if(Array.isArray(x))ch|=nrkAdd(x[0],x[1],x[2],x[3])}
+  if(ch){nrkSave();drawRk()}}catch(e){}}
+function nrkPush(all){if(!me.name||!best)return;const l=[[myId,me.name,best,Date.now()]];
+ if(all)for(const [id,v] of Object.entries(nrk).sort((a,b)=>b[1].s-a[1].s).slice(0,30))l.push([id,v.n,v.s,v.t]);
+ const body=JSON.stringify({v:1,l});if(body.length>3800)return;fetch(NT,{method:'POST',body}).then(r=>{if(r.ok)ls('ito-push',Date.now())}).catch(()=>{})}
+const tabOf={rkHome:'me',rkOv:'me'};let hlAt=0;
+function allHTML(){const list=Object.values(nrk).map(v=>({n:v.n,s:v.s,me:0}));if(best)list.push({n:(me.name||'あなた')+'（あなた）',s:best,me:1});list.sort((a,b)=>b.s-a.s);
+ return list.length?list.slice(0,10).map((f,i)=>`<li${f.me?' class="me"':''}><span class="no">${i+1}</span><b>${esc(f.n)}</b><span class="sb">${f.s}m</span></li>`).join(''):'<li><span class="sb" style="margin:0">まだだれもいません</span></li>'}
+function drawRk(){for(const id of ['rkHome','rkOv']){const ol=$('#'+id),t=tabOf[id];ol.innerHTML=t==='all'?allHTML():rkHTML(hlAt);
+ document.querySelectorAll(`.tabs[data-ol="${id}"] button`).forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+ ol.nextElementSibling.textContent=t==='all'?'いとくぐりで遊んだ人のベスト記録が自動で入ります。':'この端末でくぐったきょりのトップ3です。'}}
+document.querySelectorAll('.tabs').forEach(tb=>tb.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;tabOf[tb.dataset.ol]=b.dataset.t;if(b.dataset.t==='all')nrkPull();drawRk()}));
+nrkPull(true).then(()=>{if(Date.now()-(ls('ito-push')||0)>6*3600e3)nrkPush(true)});
+function homeUI(){$('#nameIn').value=me.name||'';hlAt=0;drawRk()}
+function start(){let n=$('#nameIn').value.trim().slice(0,10);if(!n){n=me.name||NICKS[Math.random()*NICKS.length|0];$('#nameIn').value=n}me.name=n;ls('ito-me',me);reset();st='play';paused=false;hold=false;['#home','#ov','#pov'].forEach(s=>$(s).classList.remove('on'));$('#hud').classList.add('on');$('#tap').classList.add('on');last=0}
+function gameOver(){const m=Math.floor(d/10),rec={d:m,at:Date.now()};hist.push(rec);hist.sort((a,b)=>b.d-a.d);hist=hist.slice(0,3);ls('ito-hist',hist);const nb=m>best&&m>0;best=hist[0].d;if(nb)nrkPush(false);
+ $('#ovD').textContent=m+'m';$('#ovB').textContent=hist[0].at===rec.at?'🎉 1位の記録！':'';hlAt=rec.at;drawRk();
  $('#hud').classList.remove('on');$('#ov').classList.add('on')}
 function goHome(){st='home';paused=false;reset();['#ov','#pov'].forEach(s=>$(s).classList.remove('on'));$('#hud').classList.remove('on');$('#tap').classList.remove('on');$('#home').classList.add('on');homeUI()}
 function pause(){if(st!=='play'||paused||!started)return;paused=true;hold=false;$('#pov').classList.add('on')}

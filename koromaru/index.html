@@ -307,7 +307,7 @@ function nrkAdd(id,n,sc,t){if(typeof id!=='string'||!/^[a-z0-9]{8,16}$/.test(id)
  const o=nrk[id];if(o&&o.s>sc)return 0;if(o&&o.s===sc&&o.n===n)return 0;nrk[id]={n,s:sc,t};return 1}
 function nrkSave(){nrk=Object.fromEntries(Object.entries(nrk).sort((a,b)=>b[1].s-a[1].s).slice(0,80));ls('km-net',nrk)}
 let lastPull=0;
-async function nrkPull(force){if(!force&&Date.now()-lastPull<20000)return;lastPull=Date.now();
+async function nrkPull(force){if(!force&&Date.now()-lastPull<5000)return;lastPull=Date.now();
  try{const r=await fetch(NT+'/json?poll=1&since=12h',{cache:'no-store'});if(!r.ok)return;const tx=await r.text();let ch=0;
   for(const line of tx.split('\n')){if(!line.trim())continue;let m,d;try{m=JSON.parse(line)}catch(e){continue}if(!m||m.event!=='message'||typeof m.message!=='string')continue;
    try{d=JSON.parse(m.message)}catch(e){continue}if(!d||!Array.isArray(d.l))continue;for(const x of d.l.slice(0,40))if(Array.isArray(x))ch|=nrkAdd(x[0],x[1],x[2],x[3])}
