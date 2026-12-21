@@ -28,6 +28,9 @@ ol.rk .no{width:24px;height:24px;border-radius:50%;display:grid;place-items:cent
 ol.rk li:first-child .no{background:#ffc94a}
 input{font:inherit;font-size:17px;border:3px solid var(--ink);border-radius:14px;padding:10px 12px;width:100%;background:#fff;color:var(--ink)}
 .tabs{display:flex;gap:6px;margin:6px 0}.tabs button{flex:1;min-height:38px;font-size:14px;border-radius:12px;box-shadow:0 3px 0 var(--ink);padding:0}.tabs button.on{background:var(--ink);color:#fff}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 56px);transform:translate(-50%,-50%);background:var(--pan);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);padding:10px 16px;border-radius:16px;font-weight:800;opacity:0;transition:.2s;pointer-events:none;z-index:40;text-align:center;max-width:90vw}
+.toast.on{opacity:1}
+ol.rk button.sd{margin-left:6px;min-height:32px;padding:0 8px;font-size:12px;border-radius:10px;box-shadow:0 2px 0 var(--ink)}
 .sb{margin-left:auto;color:var(--mut);font-size:13px;white-space:nowrap}
 .note{color:var(--mut);margin:0;font-size:14px}
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 12px 0;display:none;z-index:5;pointer-events:none;align-items:center;gap:8px}
@@ -48,9 +51,10 @@ input{font:inherit;font-size:17px;border:3px solid var(--ink);border-radius:14px
 
 <section class="scr on" id="home"><div class="card">
  <h1>いとくぐり<small>糸をあやつって、トンネルをくぐりぬけろ！</small></h1>
-  <input id="nameIn" maxlength="10" placeholder="なまえ（ランキングに出ます）" autocomplete="off">
+  <input id="nameIn" maxlength="10" placeholder="なまえ（挑戦状に出ます）" autocomplete="off">
+<div id="chalHome" hidden style="background:#ffe8ec;border:2.5px solid var(--acc);border-radius:16px;padding:10px;font-weight:800"></div>
  <button class="pri" id="playBtn" style="min-height:62px;font-size:22px">あそぶ</button>
- <div style="text-align:left"><b>🏆 ランキング</b><div class="tabs" data-ol="rkHome"><button data-t="me" class="on">じぶん</button><button data-t="all">みんな</button></div><ol class="rk" id="rkHome"></ol><p class="note rkn" style="margin-top:6px"></p></div>
+ <div style="text-align:left"><b>🏆 ランキング</b><div class="tabs" data-ol="rkHome"><button data-t="me" class="on">じぶん</button><button data-t="fr">友達</button></div><ol class="rk" id="rkHome"></ol><p class="note rkn" style="margin-top:6px"></p></div>
  <button id="helpBtn">📖 あそびかた</button>
 </div></section>
 
@@ -58,17 +62,20 @@ input{font:inherit;font-size:17px;border:3px solid var(--ink);border-radius:14px
  <div style="font-size:30px;font-weight:900">ぷつん！</div>
  <div class="note">くぐったきょり</div><div style="font-size:40px;font-weight:900;color:var(--acc)" id="ovD">0m</div>
  <p id="ovB" style="margin:0;font-weight:800;color:var(--acc)"></p>
- <div style="text-align:left"><b>🏆 ランキング</b><div class="tabs" data-ol="rkOv"><button data-t="me" class="on">じぶん</button><button data-t="all">みんな</button></div><ol class="rk" id="rkOv"></ol><p class="note rkn" style="margin-top:6px"></p></div>
+ <button class="pri" id="shareBtn" style="background:#ffb020">📨 友達に挑戦状を送る</button>
+ <div style="text-align:left"><b>🏆 ランキング</b><div class="tabs" data-ol="rkOv"><button data-t="me" class="on">じぶん</button><button data-t="fr">友達</button></div><ol class="rk" id="rkOv"></ol><p class="note rkn" style="margin-top:6px"></p></div>
  <button class="pri" id="againBtn">もう一回</button><button id="homeBtn">ホームへ</button>
 </div></section>
 
 <section class="scr" id="pov"><div class="card"><div style="font-size:26px;font-weight:800">ひとやすみ中</div>
  <button class="pri" id="resumeBtn">つづける</button><button id="quitBtn">やめてもどる</button></div></section>
 
+<div class="toast" id="toast"></div>
 <div class="hlp" id="hlp"><div class="card" style="max-height:86vh;overflow:auto">
  <h1 style="font-size:22px">あそびかた</h1>
  <h3>そうさ</h3><ul><li>画面の<b>どこでもおしてる間</b>は、糸が上にあがります。</li><li><b>はなす</b>と、糸が下にさがります。</li><li>パソコンはスペースキーでもOK。</li></ul>
- <h3>ルール</h3><ul><li>糸の先の針を、トンネルのかべや ブロックにぶつけないように進もう。</li><li>トンネルはまっすぐ。上・下・まんなかから出てくる ブロックをよけよう。</li><li>進むほどスピードが速くなり、ブロックも大きくなります。</li><li>ぶつかったら「ぷつん！」でおしまい。</li><li>ランキングの「じぶん」は、この端末でくぐったきょりのトップ3。</li><li>「みんな」は、いとくぐりで遊んだ人のベスト記録が自動で入ります（名前ときょりだけ）。本名ではなくニックネームがおすすめ。</li></ul>
+ <h3>ルール</h3><ul><li>糸の先の針を、トンネルのかべや ブロックにぶつけないように進もう。</li><li>トンネルはまっすぐ。上・下・まんなかから出てくる ブロックをよけよう。</li><li>進むほどスピードが速くなり、ブロックも大きくなります。</li><li>ぶつかったら「ぷつん！」でおしまい。</li><li>ランキングの「じぶん」は、この端末でくぐったきょりのトップ3。</li></ul>
+ <h3>友達と勝負（挑戦状）</h3><ul><li>終わったら「📨 友達に挑戦状を送る」で、LINEなどで友達にURLを送ります。</li><li>友達はURLを開くと、<b>あなたと同じコース</b>で、あなたの記録に挑戦できます。</li><li>終わると勝ち負けが出て、「結果を送る」で返事ができます。</li><li>届いた挑戦状や結果のURLを開くと、その人の記録が「友達」ランキングに入ります。</li><li>ホーム画面のアイコンから遊んでいるときは、届いたURLをコピーして「友達」の下のらんにはりつけて「入れる」を押してね。</li></ul>
  <button id="helpX" style="margin-top:6px">とじる</button></div></div>
 
 <script>
@@ -87,20 +94,22 @@ addEventListener('resize',resize);resize();
 
 /* ゲーム */
 const SEG=6,ACC=950,VMAX=290,GAP=270;
+let seed=1,rs=1;const R=()=>{rs|=0;rs=rs+0x6D2B79F5|0;let t=Math.imul(rs^rs>>>15,1|rs);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},crnd=(a,b)=>a+R()*(b-a);
+const newSeed=()=>1+Math.floor(Math.random()*2147483646);
 let st='home',paused=false,hold=false,started=false,d=0,v=140,hy=200,vy=0,trail=[],segs=[],blocks=[],segX=0,cC=200,cT=200,gapNow=260,nextBlock=600,parts=[],shake=0,tm=0,flash=0;
 const HX=()=>Math.min(VW*.3,150);
 let best=0,hist=ls('ito-hist')||[];if(hist.length)best=hist[0].d;
-function reset(){d=0;v=140;hy=200;vy=0;trail=[];segs=[];blocks=[];segX=0;cC=200;cT=200;gapNow=270;nextBlock=420;parts=[];shake=0;flash=0;started=false;
+function reset(sd){seed=sd||newSeed();rs=seed;d=0;v=140;hy=200;vy=0;trail=[];segs=[];blocks=[];segX=0;cC=200;cT=200;gapNow=270;nextBlock=420;parts=[];shake=0;flash=0;started=false;
  while(segX<d+VW+40)genSeg();hud()}
 function genSeg(){
  const dd=segX,T=VH/2-GAP/2,B=VH/2+GAP/2;
  segs.push({x:segX,t:T,b:B});
- if(segX>=nextBlock){const lv=clamp(dd/12000,0,1),w=rnd(18,26),r=Math.random();let y,h;
-  if(r<.35){h=rnd(90,110+lv*60);y=T}            // 上からぶらさがり
-  else if(r<.7){h=rnd(90,110+lv*60);y=B-h}       // 下からにょっきり
-  else{h=rnd(40,60+lv*40);y=T+64+rnd(0,GAP-128-h)} // まんなかに浮かぶ
+ if(segX>=nextBlock){const lv=clamp(dd/12000,0,1),w=crnd(18,26),r=R();let y,h;
+  if(r<.35){h=crnd(90,110+lv*60);y=T}            // 上からぶらさがり
+  else if(r<.7){h=crnd(90,110+lv*60);y=B-h}       // 下からにょっきり
+  else{h=crnd(40,60+lv*40);y=T+64+crnd(0,GAP-128-h)} // まんなかに浮かぶ
   blocks.push({x:segX,y,w,h});
-  const vA=Math.min(330,140+dd*.012);nextBlock=segX+Math.max(vA*.8,170)+rnd(0,150-lv*90)}
+  const vA=Math.min(330,140+dd*.012);nextBlock=segX+Math.max(vA*.8,170)+crnd(0,150-lv*90)}
  segX+=SEG}
 function segAt(x){const i=Math.floor((x-segs[0].x)/SEG);return segs[clamp(i,0,segs.length-1)]}
 function hud(){$('#dist').textContent=Math.floor(d/10)+'m';$('#best').textContent='ベスト '+Math.max(best,Math.floor(d/10))+'m'}
@@ -164,39 +173,45 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code===
 addEventListener('keyup',e=>{if(e.code==='Space'||e.key==='ArrowUp')up()});
 
 /* 画面きりかえ・ランキング */
-const rkHTML=hl=>hist.length?hist.map((h,i)=>`<li${h.at===hl?' class="me"':''}><span class="no">${i+1}</span><b>${h.d}m</b><span class="sb">${new Date(h.at).toLocaleDateString('ja-JP',{month:'numeric',day:'numeric'})}</span></li>`).join(''):'<li><span class="sb" style="margin:0">まだ記録がありません</span></li>';
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2000)}
 let me=ls('ito-me')||{name:''};
 const NICKS=['うさぎ','ねこ','くま','パンダ','ひよこ','きつね','たぬき','ペンギン','りす','こあら'];
-/* みんなのランキング（ntfy.sh で共有。名前ときょりだけ） */
-const NT='https://ntfy.sh/itokuguri-rank-h3v8p2w6';
-let myId=ls('ito-id');if(typeof myId!=='string'||!/^[a-z0-9]{8,16}$/.test(myId)){myId=(Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-6)).replace(/[^a-z0-9]/g,'').padEnd(8,'0').slice(0,16);ls('ito-id',myId)}
-let nrk=ls('ito-net')||{};
-function nrkAdd(id,n,sc,t){if(typeof id!=='string'||!/^[a-z0-9]{8,16}$/.test(id)||id===myId)return 0;n=String(n==null?'':n).trim().slice(0,10);sc=Math.floor(+sc);t=Math.min(+t||0,Date.now());if(!n||!(sc>0)||sc>9999999)return 0;
- const o=nrk[id];if(o&&o.s>sc)return 0;if(o&&o.s===sc&&o.n===n)return 0;nrk[id]={n,s:sc,t};return 1}
-function nrkSave(){nrk=Object.fromEntries(Object.entries(nrk).sort((a,b)=>b[1].s-a[1].s).slice(0,80));ls('ito-net',nrk)}
-let lastPull=0;
-async function nrkPull(force){if(!force&&Date.now()-lastPull<5000)return;lastPull=Date.now();
- try{const r=await fetch(NT+'/json?poll=1&since=12h',{cache:'no-store'});if(!r.ok)return;const tx=await r.text();let ch=0;
-  for(const line of tx.split('\n')){if(!line.trim())continue;let m,dd;try{m=JSON.parse(line)}catch(e){continue}if(!m||m.event!=='message'||typeof m.message!=='string')continue;
-   try{dd=JSON.parse(m.message)}catch(e){continue}if(!dd||!Array.isArray(dd.l))continue;for(const x of dd.l.slice(0,40))if(Array.isArray(x))ch|=nrkAdd(x[0],x[1],x[2],x[3])}
-  if(ch){nrkSave();drawRk()}}catch(e){}}
-function nrkPush(all){if(!me.name||!best)return;const l=[[myId,me.name,best,Date.now()]];
- if(all)for(const [id,v] of Object.entries(nrk).sort((a,b)=>b[1].s-a[1].s).slice(0,30))l.push([id,v.n,v.s,v.t]);
- const body=JSON.stringify({v:1,l});if(body.length>3800)return;fetch(NT,{method:'POST',body}).then(r=>{if(r.ok)ls('ito-push',Date.now())}).catch(()=>{})}
+const md=t=>t?new Date(t).toLocaleDateString('ja-JP',{month:'numeric',day:'numeric'}):'';
+/* 挑戦状：URL #c=コース.きょり.名前 */
+function parseChalText(t){const m=String(t||'').match(/#c=(\d{1,10})\.(\d{1,7})\.([^\s#]{1,80})/);if(!m)return null;let n='';try{n=decodeURIComponent(m[3])}catch(e){n='友達'}return{seed:+m[1],score:+m[2],name:n.slice(0,10)||'友達'}}
+let chal=null;{const c=parseChalText(location.hash);if(c&&location.hash.startsWith('#c='))chal=c}
+let frs=ls('ito-fr')||{};
+function addFriend(c){if(!c||!c.name||c.name===me.name)return;const k=c.name;if(!frs[k]||frs[k].s<c.score)frs[k]={s:c.score,t:Date.now()};ls('ito-fr',frs)}
+if(chal){addFriend(chal);setTimeout(()=>toast(chal.name+'さんの '+chal.score+'m を友達ランキングに入れました'),500)}
+const chalURL=(sd,m)=>location.origin+location.pathname+'#c='+sd+'.'+m+'.'+encodeURIComponent((me.name||'友達').slice(0,10));
+function sendURL(u,text){if(navigator.share){navigator.share({title:'いとくぐり',text,url:u}).catch(()=>{});return}
+ (navigator.clipboard?navigator.clipboard.writeText(text+'\n'+u):Promise.reject()).then(()=>toast('URLをコピーしました。LINEなどにはりつけて送ってね')).catch(()=>prompt('このURLをコピーして送ってね',u))}
 const tabOf={rkHome:'me',rkOv:'me'};let hlAt=0;
-function allHTML(){const list=Object.values(nrk).map(v=>({n:v.n,s:v.s,me:0}));if(best)list.push({n:(me.name||'あなた')+'（あなた）',s:best,me:1});list.sort((a,b)=>b.s-a.s);
- return list.length?list.slice(0,10).map((f,i)=>`<li${f.me?' class="me"':''}><span class="no">${i+1}</span><b>${esc(f.n)}</b><span class="sb">${f.s}m</span></li>`).join(''):'<li><span class="sb" style="margin:0">まだだれもいません</span></li>'}
-function drawRk(){for(const id of ['rkHome','rkOv']){const ol=$('#'+id),t=tabOf[id];ol.innerHTML=t==='all'?allHTML():rkHTML(hlAt);
+const meHTML=hl=>hist.length?hist.map((h,i)=>`<li${h.at===hl?' class="me"':''}><span class="no">${i+1}</span><b>${h.d}m</b><span class="sb">${md(h.at)}</span>${h.sd?`<button class="sd" data-i="${i}">📨 挑戦状</button>`:''}</li>`).join(''):'<li><span class="sb" style="margin:0">まだ記録がありません</span></li>';
+function frHTML(){const list=Object.entries(frs).filter(([n])=>n!==me.name).map(([n,v])=>({n,s:v.s,me:0}));if(best)list.push({n:(me.name||'あなた')+'（あなた）',s:best,me:1});list.sort((a,b)=>b.s-a.s);
+ return list.length?list.slice(0,10).map((f,i)=>`<li${f.me?' class="me"':''}><span class="no">${i+1}</span><b>${esc(f.n)}</b><span class="sb">${f.s}m</span></li>`).join(''):'<li><span class="sb" style="margin:0">まだいません</span></li>'}
+function drawRk(){for(const id of ['rkHome','rkOv']){const ol=$('#'+id),t=tabOf[id],nt=ol.nextElementSibling;ol.innerHTML=t==='fr'?frHTML():meHTML(hlAt);
  document.querySelectorAll(`.tabs[data-ol="${id}"] button`).forEach(b=>b.classList.toggle('on',b.dataset.t===t));
- ol.nextElementSibling.textContent=t==='all'?'いとくぐりで遊んだ人のベスト記録が自動で入ります。':'この端末でくぐったきょりのトップ3です。'}}
-document.querySelectorAll('.tabs').forEach(tb=>tb.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;tabOf[tb.dataset.ol]=b.dataset.t;if(b.dataset.t==='all')nrkPull();drawRk()}));
-nrkPull(true).then(()=>{if(Date.now()-(ls('ito-push')||0)>6*3600e3)nrkPush(true)});
-function homeUI(){$('#nameIn').value=me.name||'';hlAt=0;drawRk()}
-function start(){let n=$('#nameIn').value.trim().slice(0,10);if(!n){n=me.name||NICKS[Math.random()*NICKS.length|0];$('#nameIn').value=n}me.name=n;ls('ito-me',me);reset();st='play';paused=false;hold=false;['#home','#ov','#pov'].forEach(s=>$(s).classList.remove('on'));$('#hud').classList.add('on');$('#tap').classList.add('on');last=0}
-function gameOver(){const m=Math.floor(d/10),rec={d:m,at:Date.now()};hist.push(rec);hist.sort((a,b)=>b.d-a.d);hist=hist.slice(0,3);ls('ito-hist',hist);const nb=m>best&&m>0;best=hist[0].d;if(nb)nrkPush(false);
- $('#ovD').textContent=m+'m';$('#ovB').textContent=hist[0].at===rec.at?'🎉 1位の記録！':'';hlAt=rec.at;drawRk();
- $('#hud').classList.remove('on');$('#ov').classList.add('on')}
+ if(t==='fr'){nt.innerHTML='挑戦状や結果のURLを開くと、その人の記録がここに入ります。届いたURLをはりつけて入れることもできます。<span style="display:flex;gap:6px;margin-top:6px"><input class="frIn" maxlength="300" placeholder="友達のURLをはりつけ" autocomplete="off" style="padding:6px 10px;font-size:15px"><button class="frAdd" style="flex:0 0 auto;min-height:40px;padding:0 12px;font-size:14px">入れる</button></span>'}
+ else nt.textContent='この端末でくぐったきょりのトップ3です。「📨 挑戦状」でその記録で友達に挑戦できます。'}}
+document.querySelectorAll('.tabs').forEach(tb=>tb.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;tabOf[tb.dataset.ol]=b.dataset.t;drawRk()}));
+document.addEventListener('click',e=>{const sd=e.target.closest('button.sd');if(sd){const h=hist[+sd.dataset.i];if(h&&h.sd)sendURL(chalURL(h.sd,h.d),`いとくぐりで${h.d}mくぐったよ！同じコースで挑戦してね`);return}
+ const fa=e.target.closest('button.frAdd');if(fa){const inp=fa.parentElement.querySelector('.frIn'),c=parseChalText(inp.value);if(!c){toast('URLが読みとれませんでした');return}if(c.name===me.name){toast('自分のURLです');return}addFriend(c);toast(c.name+'さん '+c.score+'m を入れました');drawRk()}});
+function homeUI(){$('#nameIn').value=me.name||'';hlAt=0;
+ const ch=$('#chalHome');if(chal){ch.hidden=false;ch.innerHTML=`📨 ${esc(chal.name)}さんから挑戦状！<br><span style="font-size:24px;color:var(--acc)">${chal.score}m</span> をこえられるかな？<br><button id="chalX" style="min-height:36px;font-size:13px;margin-top:6px;padding:0 12px">ふつうに遊ぶ</button>`;$('#playBtn').textContent='挑戦する'}
+ else{ch.hidden=true;$('#playBtn').textContent='あそぶ'}drawRk()}
+$('#chalHome').addEventListener('click',e=>{if(e.target.id==='chalX'){chal=null;history.replaceState(null,'',location.pathname);homeUI()}});
+addEventListener('hashchange',()=>{const c=parseChalText(location.hash);if(c&&location.hash.startsWith('#c=')){addFriend(c);toast(c.name+'さんの '+c.score+'m を友達ランキングに入れました');if(st!=='play'){chal=c;homeUI()}}});
+function start(){let n=$('#nameIn').value.trim().slice(0,10);if(!n){n=me.name||NICKS[Math.random()*NICKS.length|0];$('#nameIn').value=n}me.name=n;ls('ito-me',me);reset(chal?chal.seed:0);st='play';paused=false;hold=false;['#home','#ov','#pov'].forEach(s=>$(s).classList.remove('on'));$('#hud').classList.add('on');$('#tap').classList.add('on');last=0}
+let lastRun=null;
+function gameOver(){const m=Math.floor(d/10),rec={d:m,at:Date.now(),sd:seed};lastRun=rec;hist.push(rec);hist.sort((a,b)=>b.d-a.d);hist=hist.slice(0,3);ls('ito-hist',hist);best=hist[0].d;
+ $('#ovD').textContent=m+'m';
+ if(chal){const w=m>chal.score,dr=m===chal.score;$('#ovB').textContent=(w?'🎉 かち！':dr?'ひきわけ':'まけ…')+` （${chal.name}さん ${chal.score}m）`;$('#shareBtn').textContent='📨 結果を送る'}
+ else{$('#ovB').textContent=hist[0].at===rec.at?'🎉 1位の記録！':'';$('#shareBtn').textContent='📨 友達に挑戦状を送る'}
+ hlAt=rec.at;drawRk();$('#hud').classList.remove('on');$('#ov').classList.add('on')}
+$('#shareBtn').addEventListener('click',()=>{if(!lastRun)return;const m=lastRun.d;
+ const text=chal?`いとくぐり ${chal.name}さんの${chal.score}mに${m}mで${m>chal.score?'勝ったよ！':'挑戦したよ！'}同じコースで遊べるよ`:`いとくぐりで${m}mくぐったよ！同じコースで挑戦してね`;sendURL(chalURL(lastRun.sd,m),text)});
 function goHome(){st='home';paused=false;reset();['#ov','#pov'].forEach(s=>$(s).classList.remove('on'));$('#hud').classList.remove('on');$('#tap').classList.remove('on');$('#home').classList.add('on');homeUI()}
 function pause(){if(st!=='play'||paused||!started)return;paused=true;hold=false;$('#pov').classList.add('on')}
 $('#playBtn').addEventListener('click',start);$('#againBtn').addEventListener('click',start);$('#homeBtn').addEventListener('click',goHome);
@@ -207,6 +222,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 let lastTouch=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTouch<350)e.preventDefault();lastTouch=n},{passive:false});
 homeUI();
-window.__it={get st(){return st},get d(){return d},set d(x){d=x},get hy(){return hy},get vy(){return vy},set hold(x){hold=x},get started(){return started},down,up,segAt,get blocks(){return blocks},HX,get v(){return v}};
+window.__it={get st(){return st},get d(){return d},set d(x){d=x},get hy(){return hy},get vy(){return vy},set hold(x){hold=x},get started(){return started},down,up,segAt,get blocks(){return blocks},HX,get v(){return v},get seed(){return seed}};
 }
 </script>

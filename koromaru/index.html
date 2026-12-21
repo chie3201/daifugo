@@ -299,24 +299,6 @@ let frs=ls('km-fr')||{};let lastT=0;
 if(hist.length>3){for(const d of hist.slice(3))try{localStorage.removeItem('km-img-'+d.t)}catch(e){}hist=hist.slice(0,3);ls('km-hist',hist)}
 function parseChalText(t){const m=String(t||'').match(/#c=(\d{1,10})\.(\d{1,7})\.([^\s#]{1,80})/);if(!m)return null;let n='';try{n=decodeURIComponent(m[3])}catch(e){n='友達'}return{seed:+m[1],score:+m[2],name:n.slice(0,10)||'友達'}}
 function addFriend(c){if(!c||!c.name)return;const k=c.name;if(!frs[k]||frs[k].s<c.score)frs[k]={s:c.score,t:Date.now()};ls('km-fr',frs)}
-/* みんなのランキング（ntfy.sh で点数を共有。名前と点数だけ） */
-const NT='https://ntfy.sh/koromaru-rank-q7x2m9k4';
-let myId=ls('km-id');if(typeof myId!=='string'||!/^[a-z0-9]{8,16}$/.test(myId)){myId=(Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-6)).replace(/[^a-z0-9]/g,'').padEnd(8,'0').slice(0,16);ls('km-id',myId)}
-let nrk=ls('km-net')||{};
-function nrkAdd(id,n,sc,t){if(typeof id!=='string'||!/^[a-z0-9]{8,16}$/.test(id)||id===myId)return 0;n=String(n==null?'':n).trim().slice(0,10);sc=Math.floor(+sc);t=Math.min(+t||0,Date.now());if(!n||!(sc>0)||sc>9999999)return 0;
- const o=nrk[id];if(o&&o.s>sc)return 0;if(o&&o.s===sc&&o.n===n)return 0;nrk[id]={n,s:sc,t};return 1}
-function nrkSave(){nrk=Object.fromEntries(Object.entries(nrk).sort((a,b)=>b[1].s-a[1].s).slice(0,80));ls('km-net',nrk)}
-let lastPull=0;
-async function nrkPull(force){if(!force&&Date.now()-lastPull<5000)return;lastPull=Date.now();
- try{const r=await fetch(NT+'/json?poll=1&since=12h',{cache:'no-store'});if(!r.ok)return;const tx=await r.text();let ch=0;
-  for(const line of tx.split('\n')){if(!line.trim())continue;let m,d;try{m=JSON.parse(line)}catch(e){continue}if(!m||m.event!=='message'||typeof m.message!=='string')continue;
-   try{d=JSON.parse(m.message)}catch(e){continue}if(!d||!Array.isArray(d.l))continue;for(const x of d.l.slice(0,40))if(Array.isArray(x))ch|=nrkAdd(x[0],x[1],x[2],x[3])}
-  if(ch){nrkSave();refreshRank()}}catch(e){}}
-function nrkPush(all){if(!me.name||!best)return;const l=[[myId,me.name,best,Date.now()]];
- if(all)for(const [id,v] of Object.entries(nrk).sort((a,b)=>b[1].s-a[1].s).slice(0,30))l.push([id,v.n,v.s,v.t]);
- const body=JSON.stringify({v:1,l});if(body.length>3800)return;fetch(NT,{method:'POST',body}).then(r=>{if(r.ok)ls('km-push',Date.now())}).catch(()=>{})}
-function refreshRank(){for(const el of [$('#rk1'),$('#rk2')])if(el&&el.dataset.tab==='fr'&&!el.contains(document.activeElement))rank(el,'fr')}
-nrkPull(true).then(()=>{if(Date.now()-(ls('km-push')||0)>6*3600e3)nrkPush(true)});
 addFriend(chal);if(chal)setTimeout(()=>toast(chal.name+'さんの '+chal.score+'点 を友達ランキングに入れました'),600);
 const IMGK=t=>'km-img-'+t;
 function getImg(t){try{return localStorage.getItem(IMGK(t))}catch(e){return null}}
@@ -345,12 +327,12 @@ function showImg(t){const h=hist.find(x=>x.t===t),src=getImg(t);if(!h||!src)retu
 $('#iovX').addEventListener('click',()=>$('#iov').classList.remove('on'));
 $('#iov').addEventListener('click',e=>{if(e.target.id==='iov')$('#iov').classList.remove('on')});
 const md=t=>{if(!t)return'';const d=new Date(t);return(d.getMonth()+1)+'/'+d.getDate()};
-function rank(el,tab){el.dataset.tab=tab;if(tab==='fr')nrkPull();el.innerHTML=`<h3>🏆 ランキング</h3><div class="seg"><button data-t="me"${tab==='me'?' class="on"':''}>じぶん</button><button data-t="fr"${tab==='fr'?' class="on"':''}>みんな</button></div><ol></ol><p class="note"></p>`;
+function rank(el,tab){el.innerHTML=`<h3>🏆 ランキング</h3><div class="seg"><button data-t="me"${tab==='me'?' class="on"':''}>じぶん</button><button data-t="fr"${tab==='fr'?' class="on"':''}>友達</button></div><ol></ol><p class="note"></p>`;
  const ol=el.querySelector('ol'),nt=el.querySelector('.note');
  if(tab==='me'){ol.innerHTML=hist.length?hist.map((h,i)=>`<li class="${h.t&&h.t===lastT?'hl':''}"><span class="no">${i+1}</span>${(()=>{const im=h.t&&getImg(h.t);return im?`<img class="th" src="${im}" data-t="${h.t}" alt="最後の画面">`:'<span class="th0"></span>'})()}<span class="nm">${h.s}点</span><span class="dt">${md(h.t)}</span>${h.d!=null?`<button class="sd" data-i="${i}">📨 挑戦状</button>`:''}</li>`).join(''):'<li><span class="nm">まだ記録がありません</span></li>';nt.textContent='この端末で遊んだ記録のトップ3です。小さい画像を押すと、その回の終わりの画面が見られます。「📨 挑戦状」でその回のスコアで友達に挑戦状を送れます。';ol.querySelectorAll('button.sd').forEach(bt=>bt.addEventListener('click',()=>{const h=hist[+bt.dataset.i];if(h)openShare(chalURL(h.d,h.s),'挑戦状のURL',`ころまるで${h.s}点とったよ！同じ順番で遊べるから、この記録に挑戦してね`)}));ol.querySelectorAll('img.th').forEach(im=>im.addEventListener('click',()=>showImg(+im.dataset.t)))}
- else{const me0=(me.name||'あなた');const mp={};const put=(n,sc)=>{if(!mp[n]||mp[n]<sc)mp[n]=sc};for(const v of Object.values(nrk))put(v.n,v.s);for(const [n,v] of Object.entries(frs))if(n!==me.name)put(n,v.s);const list=Object.entries(mp).map(([n,sc])=>({n,s:sc,me:0}));if(best)list.push({n:me0+'（あなた）',s:best,me:1});list.sort((a,b)=>b.s-a.s);
+ else{const me0=(me.name||'あなた');const mp={};const put=(n,sc)=>{if(!mp[n]||mp[n]<sc)mp[n]=sc};for(const [n,v] of Object.entries(frs))if(n!==me.name)put(n,v.s);const list=Object.entries(mp).map(([n,sc])=>({n,s:sc,me:0}));if(best)list.push({n:me0+'（あなた）',s:best,me:1});list.sort((a,b)=>b.s-a.s);
   ol.innerHTML=list.length?list.slice(0,10).map((f,i)=>`<li class="${f.me?'hl':''}"><span class="no">${i+1}</span>${(()=>{const im=f.me&&hist[0]&&getImg(hist[0].t);return im?`<img class="th" src="${im}" data-t="${hist[0].t}" alt="最後の画面">`:'<span class="th0"></span>'})()}<span class="nm">${esc(f.n)}</span><span class="pt">${f.s}点</span></li>`).join(''):'<li><span class="nm">まだいません</span></li>';
-  nt.innerHTML='このゲームで遊んだ人のベストスコアが、自動でここに入ります（名前と点数だけ）。友達から届いたURLを下にはりつけて入れることもできます。';
+  nt.innerHTML='友達から届いた挑戦状・結果のURLを開くと、その人のスコアがここに入ります。届いたURLを下にはりつけて「入れる」で入れることもできます。';
   nt.insertAdjacentHTML('afterend','<div class="row" style="margin-top:6px"><input class="frIn" maxlength="300" placeholder="友達のURLをはりつけ" autocapitalize="off" autocomplete="off"><button class="frAdd" style="flex:0 0 auto">入れる</button></div>');
   el.querySelector('.frAdd').addEventListener('click',()=>{const inp=el.querySelector('.frIn'),c=parseChalText(inp.value);if(!c){toast('URLが読みとれませんでした');return}if(c.name===me.name){toast('自分のURLです');return}addFriend(c);toast(c.name+'さん '+c.score+'点 を入れました');rank(el,'fr')});ol.querySelectorAll('img.th').forEach(im=>im.addEventListener('click',()=>showImg(+im.dataset.t)))}
  el.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>rank(el,b.dataset.t)))}
@@ -445,7 +427,7 @@ cv.addEventListener('pointercancel',()=>{aiming=false});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||!running||!myTurn())return;if(e.key==='ArrowLeft'){aimX=Math.max(0,aimX-12);sendAim()}else if(e.key==='ArrowRight'){aimX=Math.min(CW,aimX+12);sendAim()}else if(e.key===' '||e.key==='ArrowDown')drop();else return;e.preventDefault()});
 
 /* ---------- flow ---------- */
-function gameOver(){over=true;running=false;const nb=score>best;if(nb){best=score;ls('km-best',best)}if(nb)nrkPush(false);addMine(score,snapImg());rank($('#rk1'),'me');
+function gameOver(){over=true;running=false;const nb=score>best;if(nb){best=score;ls('km-best',best)}addMine(score,snapImg());rank($('#rk1'),'me');
  setTimeout(()=>{$('#ovS').textContent=score+'点';$('#ovB').textContent=nb?'🎉 自己ベスト更新！':`ベスト ${best}点`;
   if(chal){const w=score>chal.score,dr=score===chal.score;$('#ovT').textContent=w?'かち！🎉':dr?'ひきわけ':'まけ…';
    $('#ovC').hidden=false;$('#ovC').innerHTML=`${esc(chal.name)}さん ${chal.score}点 vs あなた ${score}点`;$('#shareBtn').textContent=`${chal.name}さんに結果を送る`}
@@ -581,7 +563,7 @@ document.addEventListener('dblclick',e=>{if(e.target.closest('#play'))e.preventD
 document.addEventListener('gesturestart',e=>e.preventDefault());
 }
 </script>
-<div class="hlp" id="hlp" role="dialog" aria-label="ころまるのあそびかた"><div class="in"><div class="hd"><h2>ころまるのあそびかた</h2><button id="helpX">とじる</button></div><div class="hc"><h3>きほん</h3><ul><li>画面を指でなぞって落とす場所を決め、指をはなすと動物が落ちます。</li><li>同じ動物どうしがくっつくと、ひとつ大きな動物に育ちます。</li><li>点線より上にはみ出したままになると、おしまいです。</li></ul></div><div class="hc"><h3>育つ順番と点数</h3><p style="font-size:20px;line-height:1.6">🐣›🐥›🐭›🐹›🐰›🐱›🐶›🐨›🐼›🐻›🐳</p><ul><li>大きい動物ができるほど、たくさん点がもらえます（🐥＝3点 … 🐳＝66点）。</li><li>🐳どうしをくっつけると、2匹とも消えて100点！</li></ul></div><div class="hc"><h3>友達とスコア勝負</h3><ul><li>終わったら「友達に挑戦状を送る」を押すとURLが出るので、コピーしてLINEなどで送ります。</li><li>ホームの「ランキングを見る」→「じぶん」の「📨 挑戦状」からも、前の記録で挑戦状を送れます。</li><li>友達は、あなたと同じ順番で落ちてくる動物でスコアに挑戦できます。</li><li>終わると勝ち負けが出て、「結果を送る」で返事ができます。</li></ul></div><div class="hc"><h3>ランキング</h3><ul><li><b>じぶん</b>：この端末でとったスコアのトップ3。</li><li><b>みんな</b>：ころまるで遊んだ人のベストスコアが自動で入ります（名前と点数だけが送られます）。届いた挑戦状や結果のURLをはりつけて入れることもできます。</li><li>記録はそれぞれのスマホの中に保存されます。</li></ul></div><div class="hc"><h3>ふたりで協力</h3><ul><li>「🤝 友達をさそって遊ぶ」を押して、LINEなどで友達にURLを送ります。</li><li>友達がURLを開いて「さんかする！」を押すと、そろった時点で自動でスタートします。</li><li>名前が空のときは、動物の名前が自動でつきます。</li><li>ひとつの箱に、ふたりで順番に1個ずつ落とします。画面の上に、だれの番か出ます。</li><li>ふたりの点数は「ふたりベスト」として残ります。</li><li>画面の下に<b>チャット</b>がいつも出ていて、遊びながら見られます。「ナイス！」などのスタンプもワンタッチで送れます。</li></ul></div><div class="hc"><h3>そのほか</h3><ul><li>右上の「ストップ」で一時停止できます。アプリを閉じたときも自動で止まります。</li></ul></div><button onclick="document.getElementById('hlp').classList.remove('on')">とじる</button></div></div>
+<div class="hlp" id="hlp" role="dialog" aria-label="ころまるのあそびかた"><div class="in"><div class="hd"><h2>ころまるのあそびかた</h2><button id="helpX">とじる</button></div><div class="hc"><h3>きほん</h3><ul><li>画面を指でなぞって落とす場所を決め、指をはなすと動物が落ちます。</li><li>同じ動物どうしがくっつくと、ひとつ大きな動物に育ちます。</li><li>点線より上にはみ出したままになると、おしまいです。</li></ul></div><div class="hc"><h3>育つ順番と点数</h3><p style="font-size:20px;line-height:1.6">🐣›🐥›🐭›🐹›🐰›🐱›🐶›🐨›🐼›🐻›🐳</p><ul><li>大きい動物ができるほど、たくさん点がもらえます（🐥＝3点 … 🐳＝66点）。</li><li>🐳どうしをくっつけると、2匹とも消えて100点！</li></ul></div><div class="hc"><h3>友達とスコア勝負</h3><ul><li>終わったら「友達に挑戦状を送る」を押すとURLが出るので、コピーしてLINEなどで送ります。</li><li>ホームの「ランキングを見る」→「じぶん」の「📨 挑戦状」からも、前の記録で挑戦状を送れます。</li><li>友達は、あなたと同じ順番で落ちてくる動物でスコアに挑戦できます。</li><li>終わると勝ち負けが出て、「結果を送る」で返事ができます。</li></ul></div><div class="hc"><h3>ランキング</h3><ul><li><b>じぶん</b>：この端末でとったスコアのトップ3。</li><li><b>友達</b>：届いた挑戦状や結果のURLを開くと、その人のスコアが入ります。URLをコピーして「友達」の下のらんにはりつけて「入れる」を押しても入ります。</li><li>記録はそれぞれのスマホの中に保存されます。</li></ul></div><div class="hc"><h3>ふたりで協力</h3><ul><li>「🤝 友達をさそって遊ぶ」を押して、LINEなどで友達にURLを送ります。</li><li>友達がURLを開いて「さんかする！」を押すと、そろった時点で自動でスタートします。</li><li>名前が空のときは、動物の名前が自動でつきます。</li><li>ひとつの箱に、ふたりで順番に1個ずつ落とします。画面の上に、だれの番か出ます。</li><li>ふたりの点数は「ふたりベスト」として残ります。</li><li>画面の下に<b>チャット</b>がいつも出ていて、遊びながら見られます。「ナイス！」などのスタンプもワンタッチで送れます。</li></ul></div><div class="hc"><h3>そのほか</h3><ul><li>右上の「ストップ」で一時停止できます。アプリを閉じたときも自動で止まります。</li></ul></div><button onclick="document.getElementById('hlp').classList.remove('on')">とじる</button></div></div>
 <script>{const h=document.getElementById('hlp');document.getElementById('helpBtn').addEventListener('click',()=>{h.classList.add('on');h.scrollTop=0});document.getElementById('helpX').addEventListener('click',()=>h.classList.remove('on'))}</script>
 </body>
 </html>
