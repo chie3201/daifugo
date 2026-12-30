@@ -118,8 +118,9 @@ canvas.bd{display:block;border-radius:14px;box-shadow:var(--sh),0 0 0 2px var(--
   </div>
   <div class="box">
    <h2 style="font-size:20px">友達と対戦</h2>
-   <p class="note" id="homeNote">友達をさそって、ブロックで勝負しよう！</p>
-   <button class="hot" id="createBtn" style="font-size:18px;padding:16px">⚔️ 友達をさそって対戦</button>
+   <p class="note" id="homeNote">このページのURLを友達に送って、<b>2人とも</b>下のボタンを押すだけ！自動でつながって対戦が始まります。</p>
+   <button class="hot" id="quickBtn" style="font-size:20px;padding:18px">⚔️ 友達と対戦</button>
+   <button id="createBtn" style="font-size:15px">📨 招待URLを作って送る</button>
    <button class="lnk" id="codeTg" type="button">部屋コードで入る人はこちら</button>
    <div class="row" id="codeRow" hidden><input id="codeIn" maxlength="200" placeholder="部屋コードを入力・貼りつけ" autocapitalize="off" autocomplete="off"><button id="joinBtn" style="flex:0 0 auto">入る</button></div>
   </div>
@@ -388,6 +389,40 @@ function makeNet(code,host,onMsg,onState){
   peer.on('disconnected',()=>{try{if(!peer.destroyed)peer.reconnect()}catch(e){}});N.iv=setInterval(connect,3500)}
  N.wake=()=>{if(closed)return;try{if(!peer||peer.destroyed){host?startHost():startGuest()}else if(peer.disconnected){peer.reconnect()}}catch(e){}if(!host)setTimeout(connect,800)};
  host?startHost():startGuest();return N}
+/* かんたん対戦：同じボタンを押した人どうしを自動でつなぐ */
+function makeQuick(onMsg,onState){
+ const PRE='tsumikko-v1-q-',NS=10;let gp=null,hp=null,mySlot=-1,conn=null,closed=false,timer=0,scanIv=0,tries=0;
+ const N={host:false,code:'',quick:true,t0:Date.now(),iceFail:false,send(m){if(conn&&conn.open)try{conn.send(m)}catch(e){}},open:()=>!!(conn&&conn.open),
+  close(){closed=true;clearTimeout(timer);clearInterval(scanIv);try{gp&&gp.destroy()}catch(e){}try{hp&&hp.destroy()}catch(e){}},
+  wake(){if(closed||(conn&&conn.open))return;try{if(gp&&gp.disconnected&&!gp.destroyed)gp.reconnect();if(hp&&hp.disconnected&&!hp.destroyed)hp.reconnect();if(!gp||gp.destroyed)start()}catch(e){}}};
+ function matched(c,asHost){conn=c;N.host=asHost;clearTimeout(timer);clearInterval(scanIv);
+  if(!asHost&&hp){try{hp.destroy()}catch(e){}hp=null}
+  c.on('close',()=>{if(conn===c){conn=null;onState('close')}});c.on('error',()=>{});
+  c.on('iceStateChanged',st=>{if(st==='failed'&&!(conn&&conn.open)){N.iceFail=true;onState('ice')}});
+  onState('open')}
+ function hostConn(c){c.on('open',()=>{if(closed||(conn&&conn!==c)){try{c.send({k:'busy'})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},400);return}
+   matched(c,true);c.send({k:'hi',name:me.name})});
+  c.on('data',d=>{if(conn===c&&d&&typeof d==='object')onMsg(d)})}
+ function becomeHost(i,stale){if(closed||conn)return;mySlot=i;hp=new Peer(PRE+i,{debug:0});
+  hp.on('open',()=>{N.code='q'+i;onState('ready');clearInterval(scanIv);if(i>0)scanIv=setInterval(()=>{if(!conn&&!closed)for(let j=0;j<i;j++)probe(j,true)},7000)});
+  hp.on('connection',hostConn);
+  hp.on('error',e=>{if(e.type==='unavailable-id'&&!closed&&!conn){try{hp.destroy()}catch(x){}hp=null;mySlot=-1;setTimeout(()=>tryS(stale?i+1:i),300)}});
+  hp.on('disconnected',()=>{try{if(!hp.destroyed)hp.reconnect()}catch(e){}})}
+ // i番の部屋をのぞく。待っている人がいたらつながる
+ function probe(i,quiet){if(closed||conn||!gp||!gp.open)return;const c=gp.connect(PRE+i,{reliable:true,serialization:'json'});let done=false;
+  const fin=next=>{if(done)return;done=true;if(!quiet)clearTimeout(timer);try{c.close()}catch(e){}if(next)next()};
+  c.on('data',d=>{if(!d||typeof d!=='object')return;if(conn===c){onMsg(d);return}
+   if(d.k==='busy'){fin(quiet?null:()=>tryS(i+1));return}
+   if(d.k==='hi'&&!conn&&!done){done=true;if(!quiet)clearTimeout(timer);matched(c,false);c.send({k:'hi',name:me.name});onMsg(d)}});
+  c.on('error',()=>{});
+  if(!quiet)timer=setTimeout(()=>fin(()=>becomeHost(i,true)),4000);else setTimeout(()=>fin(null),4000);
+  c.__slot=i}
+ function tryS(i){if(closed||conn)return;if(i>=NS){tries++;setTimeout(()=>tryS(0),1500);return}probe(i,false)}
+ function start(){gp=new Peer({debug:0});
+  gp.on('open',()=>{if(!conn&&!hp)tryS(0)});
+  gp.on('error',e=>{if(e.type==='peer-unavailable'&&!conn&&!hp){const m=String(e.message||'').match(/q-(\d+)/);const i=m?+m[1]:0;clearTimeout(timer);becomeHost(i)}});
+  gp.on('disconnected',()=>{try{if(!gp.destroyed)gp.reconnect()}catch(e){}})}
+ start();return N}
 let opName='';
 function onMsg(d){
  if(d.k==='hi'){opName=String(d.name||'あいて').slice(0,10);$('#opN').textContent=opName;$('#opL').textContent=opName;lobbyUI();if(net&&net.host&&!running&&!G)autoStart()}
@@ -402,18 +437,20 @@ function onMsg(d){
 }
 function onState(s){if(s==='close'){toast('相手との接続が切れました');opName=''}if(s==='ice')toast('ネットの相性でつながりませんでした');if(s==='open'&&net)net.iceFail=false;lobbyUI();lobbyHelp()}
 function lobbyHelp(){const el=$('#lHelp');if(!el)return;if(!net||net.open()||Date.now()-net.t0<15000&&!net.iceFail){el.hidden=true;return}
- const t=net.iceFail?'<b>ネットの相性で、つながりませんでした。</b><br>・2人とも<b>Wi-Fi</b>につないでから「もういちどつなぐ」を押してね':
+ const t=net.quick&&!net.iceFail?'<b>まだだれも来ていません。</b><br>・友達にこのページのURLを送って、友達にも<b>「⚔️ 友達と対戦」</b>を押してもらってね<br>・2人とも<b>Wi-Fi</b>につなぐと つながりやすくなります':net.iceFail?'<b>ネットの相性で、つながりませんでした。</b><br>・2人とも<b>Wi-Fi</b>につないでから「もういちどつなぐ」を押してね':
   net.host?'<b>友達がまだ来ていません。</b><br>・つみっこを開いたまま、この画面で待っててね<br>・友達がつながらないときは、2人とも<b>Wi-Fi</b>につなぐと つながりやすくなります':
   '<b>まだつながりません。</b><br>・さそった人に、<b>つみっこを開いたまま</b>この画面で待っててもらってね<br>・2人とも<b>Wi-Fi</b>につなぐと つながりやすくなります';
  if($('#lHelpT').innerHTML!==t)$('#lHelpT').innerHTML=t;el.hidden=false}
 setInterval(lobbyHelp,1000);
-$('#retryBtn').addEventListener('click',()=>{if(!net)return;const c=net.code,h=net.host;net.close();net=makeNet(c,h,onMsg,onState);lobbyUI();lobbyHelp();toast('つなぎなおしています…')});
+$('#retryBtn').addEventListener('click',()=>{if(!net)return;const c=net.code,h=net.host,qk=net.quick;net.close();net=qk?makeQuick(onMsg,onState):makeNet(c,h,onMsg,onState);lobbyUI();lobbyHelp();toast('つなぎなおしています…')});
 function lobbyUI(){if(!net)return;
  $('#lCode').textContent=net.code;
  $('#lPlayers').innerHTML=`<div class="who"><span class="dot"></span>${esc(me.name||'あなた')}（あなた${net.host?'・ホスト':''}）</div>`+(net.open()?`<div class="who op" style="margin-top:6px"><span class="dot"></span>${esc(opName||'あいて')}</div>`:'');
  $('#lobby').classList.toggle('guest',!net.host||net.open());$('#lTitle').textContent=net.host&&!net.open()?'⚔️ 友達をさそおう':'⚔️ 友達と対戦';
  $('#lStatus').textContent=autoT?`そろいました！ あと ${autoN} でスタート`:net.open()?(net.host?'そろいました！':'まもなくスタート！'):(net.host?'⏳ 友達が来るのを待っています…':'⏳ 部屋につないでいます…');
- $('#startBtn').hidden=true}
+ $('#startBtn').hidden=true;
+ const cr=$('#lCode').parentElement;cr.style.display=net.quick?'none':'';
+ if(net.quick){$('#lobby').classList.add('guest');$('#lTitle').textContent=net.open()?'⚔️ 友達と対戦':'⚔️ あいてをさがしています';if(!net.open()&&!autoT)$('#lStatus').textContent='⏳ 友達が「⚔️ 友達と対戦」を押すのを待っています…'}}
 let autoT=0,autoN=0;
 function netStart(){if(autoT){clearInterval(autoT);autoT=0}if(!net||!net.host||!net.open())return;const seed=Math.random()*1e9|0;net.send({k:'start',seed});setupMatch(seed)}
 function autoStart(){if(!net||!net.host||autoT)return;autoN=3;lobbyUI();
@@ -432,6 +469,7 @@ function needName(inp){inp=inp||$('#nameIn');let n=inp.value.trim().slice(0,10);
 $('#nameIn').value=me.name||'';
 $('#lvSeg').addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(!b)return;lv=+b.dataset.lv;document.querySelectorAll('#lvSeg button').forEach(x=>x.classList.toggle('on',x===b))});
 $('#cpuBtn').addEventListener('click',()=>{if(!needName())return;mode='cpu';wins=[0,0];opName='CPU（'+['よわい','ふつう','つよい'][lv]+'）';$('#opN').textContent=opName;$('#opL').textContent='CPU';setupMatch(Math.random()*1e9|0)});
+$('#quickBtn').addEventListener('click',()=>{needName();mode='net';wins=[0,0];if(!window.Peer){toast('通信の準備ができませんでした');return}net=makeQuick(onMsg,onState);show('lobby');lobbyUI()});
 $('#createBtn').addEventListener('click',()=>{needName();enterNet(rid(6),true);if(net)shareInvite()});
 $('#joinBtn').addEventListener('click',()=>{needName();const raw=$('#codeIn').value.trim(),um=raw.match(/#r-([a-z0-9]{4,8})/i);const c=(um?um[1]:raw).toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8);if(c.length<4){toast('部屋コードを確認してね');return}enterNet(c,false)});
 $('#startBtn').addEventListener('click',netStart);
@@ -454,7 +492,7 @@ document.addEventListener('dblclick',e=>{if(e.target.closest('#play'))e.preventD
 document.addEventListener('gesturestart',e=>e.preventDefault());
 }
 </script>
-<div class="hlp" id="hlp" role="dialog" aria-label="つみっこのあそびかた"><div class="in"><div class="hd"><h2>つみっこのあそびかた</h2><button id="helpX">とじる</button></div><div class="hc"><h3>きほん</h3><ul><li>上からブロックが落ちてきます。</li><li>横一列をすきまなくうめると、その列が消えます。</li><li>時間がたつと、少しずつ落ちるのが速くなります。</li><li>ブロックが上まで積もったら負けです。</li></ul></div><div class="hc"><h3>攻撃</h3><ul><li>まとめて消すと、相手の下からブロックがせり上がります。</li><li>2列で1段、3列で2段、4列で4段。</li><li>続けて消すと（れんぞく）おまけが増えます。</li><li>全部消す（ぜんけし）と、さらに大きな攻撃になります。</li></ul></div><div class="hc"><h3>攻撃を受けたら</h3><ul><li>攻撃がきても、<b>ブロックを2こ置くまで</b>はせり上がりません。</li><li>その間に列を消すと、消した分だけ打ち消せます。</li><li>盤面の左のゲージ：うすいオレンジはまだ待ってくれている分、濃いオレンジは次に消さずに置くとせり上がる分です。</li></ul></div><div class="hc"><h3>ボタン</h3><ul><li>◀ ▶：左右に動かす</li><li>⟳：回す</li><li>ホールド：今のブロックを取っておく（1こ置くまでに1回だけ）</li><li>▼：押している間、速く落ちる</li><li>⤓：一気に下まで落とす</li><li>右上の「ストップ」：自分も相手も一時停止</li></ul></div><div class="hc"><h3>対戦のしかた</h3><ul><li><b>CPUと</b>：強さを選んで開始。</li><li><b>友達と</b>（2人）：「⚔️ 友達をさそって対戦」→LINEなどでURLを送る→友達が開いて「さんかする！」を押すと自動でスタート。部屋コードで入ることもできます。</li></ul></div><button onclick="document.getElementById('hlp').classList.remove('on')">とじる</button></div></div>
+<div class="hlp" id="hlp" role="dialog" aria-label="つみっこのあそびかた"><div class="in"><div class="hd"><h2>つみっこのあそびかた</h2><button id="helpX">とじる</button></div><div class="hc"><h3>きほん</h3><ul><li>上からブロックが落ちてきます。</li><li>横一列をすきまなくうめると、その列が消えます。</li><li>時間がたつと、少しずつ落ちるのが速くなります。</li><li>ブロックが上まで積もったら負けです。</li></ul></div><div class="hc"><h3>攻撃</h3><ul><li>まとめて消すと、相手の下からブロックがせり上がります。</li><li>2列で1段、3列で2段、4列で4段。</li><li>続けて消すと（れんぞく）おまけが増えます。</li><li>全部消す（ぜんけし）と、さらに大きな攻撃になります。</li></ul></div><div class="hc"><h3>攻撃を受けたら</h3><ul><li>攻撃がきても、<b>ブロックを2こ置くまで</b>はせり上がりません。</li><li>その間に列を消すと、消した分だけ打ち消せます。</li><li>盤面の左のゲージ：うすいオレンジはまだ待ってくれている分、濃いオレンジは次に消さずに置くとせり上がる分です。</li></ul></div><div class="hc"><h3>ボタン</h3><ul><li>◀ ▶：左右に動かす</li><li>⟳：回す</li><li>ホールド：今のブロックを取っておく（1こ置くまでに1回だけ）</li><li>▼：押している間、速く落ちる</li><li>⤓：一気に下まで落とす</li><li>右上の「ストップ」：自分も相手も一時停止</li></ul></div><div class="hc"><h3>対戦のしかた</h3><ul><li><b>CPUと</b>：強さを選んで開始。</li><li><b>友達と</b>（2人）：このページのURLを友達に送って、<b>2人とも「⚔️ 友達と対戦」</b>を押すだけ。自動でつながってスタートします。</li><li>同じ時間にボタンを押した人どうしがつながるので、友達と「いっせーの」で押してね。</li><li>「📨 招待URLを作って送る」や部屋コードで、決まった友達だけとつながることもできます。</li></ul></div><button onclick="document.getElementById('hlp').classList.remove('on')">とじる</button></div></div>
 <script>{const h=document.getElementById('hlp');document.getElementById('helpBtn').addEventListener('click',()=>{h.classList.add('on');h.scrollTop=0});document.getElementById('helpX').addEventListener('click',()=>h.classList.remove('on'))}</script>
 </body>
 </html>
