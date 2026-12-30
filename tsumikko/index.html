@@ -135,8 +135,8 @@ canvas.bd{display:block;border-radius:14px;box-shadow:var(--sh),0 0 0 2px var(--
    <button class="hostOnly" id="copyLink">URLをコピー</button>
    <div class="hostOnly stp"><span class="sn">2</span>友達がURLを開くと、自動でスタート！</div>
    <div class="row" style="justify-content:center;flex-wrap:nowrap"><span class="note" style="white-space:nowrap">部屋コード</span><b id="lCode" style="font-size:22px;letter-spacing:2px;color:var(--hot)"></b><button id="lCodeC" style="flex:0 0 auto;padding:0 14px;font-size:14px">コピー</button></div>
-   <p class="note hostOnly" style="text-align:center">友達が来るまで、この画面を閉じないでね</p></div>
-  <div class="box"><h2 style="font-size:20px">プレイヤー</h2><div id="lPlayers"></div><p class="note" id="lStatus"></p></div>
+   <p class="note hostOnly" style="text-align:center"><b>送ったら、つみっこにもどって この画面のまま待っててね。</b><br>LINEなど、ほかのアプリを開いている間は友達とつながりません。</p></div>
+  <div class="box"><h2 style="font-size:20px">プレイヤー</h2><div id="lPlayers"></div><p class="note" id="lStatus"></p><div id="lHelp" hidden style="margin-top:8px;background:#fff4d6;border-radius:12px;padding:10px;font-size:14px;line-height:1.6"><div id="lHelpT"></div><button id="retryBtn" style="margin-top:8px;width:100%">🔄 もういちどつなぐ</button></div></div>
   <button class="pri" id="startBtn" hidden>対戦スタート</button>
   <button id="leaveBtn">もどる</button>
  </div>
@@ -336,7 +336,7 @@ function resumeGame(send){if(!paused||ended)return;$('#pov').classList.remove('o
 $('#stopBtn').addEventListener('click',()=>pauseGame(me.name||'あなた',true));
 $('#resumeBtn').addEventListener('click',()=>resumeGame(true));
 $('#quitBtn').addEventListener('click',()=>{if(mode==='net'&&net&&running&&!ended){net.send({k:'over'})}leave()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame(me.name||'あなた',true)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame(me.name||'あなた',true);else if(net&&!net.open())net.wake()});
 function lose(){if(ended)return;ended=true;running=false;wins[1]++;if(mode==='net'&&net)net.send({k:'over'});result(false)}
 function win(){if(ended)return;ended=true;running=false;wins[0]++;result(true)}
 function result(w){$('#wins').textContent=wins[0]+' - '+wins[1];if(G)G.soft=false;
@@ -377,15 +377,16 @@ addEventListener('keyup',e=>{if(e.key==='ArrowDown'&&G)G.soft=false});
 /* ---------- network (PeerJS, 2 players) ---------- */
 function makeNet(code,host,onMsg,onState){
  const id='tsumikko-v1-'+code;let peer,conn=null,closed=false;
- const N={host,code,send(m){if(conn&&conn.open)try{conn.send(m)}catch(e){}},open:()=>!!(conn&&conn.open),close(){closed=true;clearInterval(N.iv);try{peer&&peer.destroy()}catch(e){}}};
+ const N={host,code,t0:Date.now(),iceFail:false,send(m){if(conn&&conn.open)try{conn.send(m)}catch(e){}},open:()=>!!(conn&&conn.open),close(){closed=true;clearInterval(N.iv);try{peer&&peer.destroy()}catch(e){}}};
  function bind(c){c.on('open',()=>{if(conn&&conn!==c&&conn.open){try{c.close()}catch(e){}return}conn=c;c.send({k:'hi',name:me.name});onState('open')});
-  c.on('data',d=>{if(d&&typeof d==='object')onMsg(d)});c.on('close',()=>{if(conn===c){conn=null;onState('close')}});c.on('error',()=>{})}
+  c.on('data',d=>{if(d&&typeof d==='object')onMsg(d)});c.on('close',()=>{if(conn===c){conn=null;onState('close')}});c.on('error',()=>{});c.on('iceStateChanged',st=>{if(st==='failed'&&!(conn&&conn.open)){N.iceFail=true;onState('ice')}})}
  function startHost(){peer=new Peer(id,{debug:0});peer.on('open',()=>onState('ready'));peer.on('connection',bind);
   peer.on('error',e=>{if(e.type==='unavailable-id'&&!closed){try{peer.destroy()}catch(x){}setTimeout(startHost,3000)}});
   peer.on('disconnected',()=>{try{if(!peer.destroyed)peer.reconnect()}catch(e){}})}
  function connect(){if(closed||!peer||!peer.open||(conn&&conn.open))return;bind(peer.connect(id,{reliable:true,serialization:'json'}))}
- function startGuest(){peer=new Peer({debug:0});peer.on('open',()=>{onState('ready');connect()});peer.on('error',()=>{});
+ function startGuest(){clearInterval(N.iv);peer=new Peer({debug:0});peer.on('open',()=>{onState('ready');connect()});peer.on('error',()=>{});
   peer.on('disconnected',()=>{try{if(!peer.destroyed)peer.reconnect()}catch(e){}});N.iv=setInterval(connect,3500)}
+ N.wake=()=>{if(closed)return;try{if(!peer||peer.destroyed){host?startHost():startGuest()}else if(peer.disconnected){peer.reconnect()}}catch(e){}if(!host)setTimeout(connect,800)};
  host?startHost():startGuest();return N}
 let opName='';
 function onMsg(d){
@@ -399,7 +400,14 @@ function onMsg(d){
  else if(d.k==='chat'&&typeof d.t==='string'){addChat(opName||'あいて',d.t.slice(0,60),false)}
  else if(d.k==='resume'){resumeGame(false)}
 }
-function onState(s){if(s==='close'){toast('相手との接続が切れました');opName=''}lobbyUI()}
+function onState(s){if(s==='close'){toast('相手との接続が切れました');opName=''}if(s==='ice')toast('ネットの相性でつながりませんでした');if(s==='open'&&net)net.iceFail=false;lobbyUI();lobbyHelp()}
+function lobbyHelp(){const el=$('#lHelp');if(!el)return;if(!net||net.open()||Date.now()-net.t0<15000&&!net.iceFail){el.hidden=true;return}
+ const t=net.iceFail?'<b>ネットの相性で、つながりませんでした。</b><br>・2人とも<b>Wi-Fi</b>につないでから「もういちどつなぐ」を押してね':
+  net.host?'<b>友達がまだ来ていません。</b><br>・つみっこを開いたまま、この画面で待っててね<br>・友達がつながらないときは、2人とも<b>Wi-Fi</b>につなぐと つながりやすくなります':
+  '<b>まだつながりません。</b><br>・さそった人に、<b>つみっこを開いたまま</b>この画面で待っててもらってね<br>・2人とも<b>Wi-Fi</b>につなぐと つながりやすくなります';
+ if($('#lHelpT').innerHTML!==t)$('#lHelpT').innerHTML=t;el.hidden=false}
+setInterval(lobbyHelp,1000);
+$('#retryBtn').addEventListener('click',()=>{if(!net)return;const c=net.code,h=net.host;net.close();net=makeNet(c,h,onMsg,onState);lobbyUI();lobbyHelp();toast('つなぎなおしています…')});
 function lobbyUI(){if(!net)return;
  $('#lCode').textContent=net.code;
  $('#lPlayers').innerHTML=`<div class="who"><span class="dot"></span>${esc(me.name||'あなた')}（あなた${net.host?'・ホスト':''}）</div>`+(net.open()?`<div class="who op" style="margin-top:6px"><span class="dot"></span>${esc(opName||'あいて')}</div>`:'');

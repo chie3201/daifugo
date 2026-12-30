@@ -165,7 +165,8 @@ button.lnk{background:none;box-shadow:none;color:var(--mut);font-size:13px;text-
  <button class="hostOnly" id="lovC">URLをコピー</button><textarea id="lovU" readonly hidden></textarea>
  <div class="hostOnly stp"><span class="sn">2</span>友達がURLを開くと、自動でスタート！</div>
  <div class="row" style="align-items:center;justify-content:center"><span class="note" style="white-space:nowrap">部屋コード</span><b id="lCode" style="font-size:22px;letter-spacing:2px;color:var(--hot)"></b><button id="lCodeC" style="flex:0 0 auto;padding:8px 14px;font-size:14px">コピー</button></div>
- <div id="lPlayers" style="display:grid;gap:6px;text-align:left"></div><p class="note" id="lStatus"></p>
+ <p class="note hostOnly" style="text-align:center;margin:0"><b>送ったら、ころまるにもどって この画面のまま待っててね。</b><br>LINEなど、ほかのアプリを開いている間は友達とつながりません。</p>
+ <div id="lPlayers" style="display:grid;gap:6px;text-align:left"></div><p class="note" id="lStatus"></p><div id="lHelp" hidden style="background:#fff4d6;border-radius:12px;padding:10px;font-size:14px;line-height:1.6;text-align:left"><div id="lHelpT"></div><button id="retryBtn" style="margin-top:8px;width:100%">🔄 もういちどつなぐ</button></div>
  <button class="pri" id="startBtn" hidden>スタート</button><button id="leaveBtn">やめる</button></div></div>
 <div class="ov" id="gov"><div class="box"><h2 style="font-size:22px;margin:0">🤝 おさそいが届きました！</h2><p id="govT" style="margin:0;font-weight:800;color:var(--brn)"></p>
  <label for="govN" class="note">あなたの名前</label><input id="govN" maxlength="10" autocomplete="nickname" placeholder="例：ちえ">
@@ -453,20 +454,21 @@ $('#stopBtn').addEventListener('click',()=>pause());
 function resume(remote){paused=false;last=0;$('#pov').classList.remove('on');if(coop&&!remote)net.send({k:'resume'})}
 $('#resumeBtn').addEventListener('click',()=>resume());
 $('#quitBtn').addEventListener('click',()=>coop?leave():goHome());
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else if(net&&!net.open()&&net.wake)net.wake()});
 /* ---------- ふたりで協力（PeerJS） ---------- */
 function rid(n){const a='abcdefghijkmnpqrstuvwxyz23456789';let s='';for(let i=0;i<n;i++)s+=a[Math.random()*a.length|0];return s}
 function makeNet(code,host,onMsg,onState){
  const id='koromaru-v1-'+code;let peer,conn=null,closed=false;
- const N={host,code,send(m){if(conn&&conn.open)try{conn.send(m)}catch(e){}},open:()=>!!(conn&&conn.open),close(){closed=true;clearInterval(N.iv);try{peer&&peer.destroy()}catch(e){}}};
+ const N={host,code,t0:Date.now(),iceFail:false,send(m){if(conn&&conn.open)try{conn.send(m)}catch(e){}},open:()=>!!(conn&&conn.open),close(){closed=true;clearInterval(N.iv);try{peer&&peer.destroy()}catch(e){}}};
  function bind(c){c.on('open',()=>{if(conn&&conn!==c&&conn.open){try{c.close()}catch(e){}return}conn=c;c.send({k:'hi',name:me.name});onState('open')});
-  c.on('data',d=>{if(d&&typeof d==='object')onMsg(d)});c.on('close',()=>{if(conn===c){conn=null;onState('close')}});c.on('error',()=>{})}
+  c.on('data',d=>{if(d&&typeof d==='object')onMsg(d)});c.on('close',()=>{if(conn===c){conn=null;onState('close')}});c.on('error',()=>{});c.on('iceStateChanged',st=>{if(st==='failed'&&!(conn&&conn.open)){N.iceFail=true;onState('ice')}})}
  function startHost(){peer=new Peer(id,{debug:0});peer.on('open',()=>onState('ready'));peer.on('connection',bind);
   peer.on('error',e=>{if(e.type==='unavailable-id'&&!closed){try{peer.destroy()}catch(x){}setTimeout(startHost,3000)}});
   peer.on('disconnected',()=>{try{if(!peer.destroyed)peer.reconnect()}catch(e){}})}
  function connect(){if(closed||!peer||!peer.open||(conn&&conn.open))return;bind(peer.connect(id,{reliable:true,serialization:'json'}))}
- function startGuest(){peer=new Peer({debug:0});peer.on('open',()=>{onState('ready');connect()});peer.on('error',()=>{});
+ function startGuest(){clearInterval(N.iv);peer=new Peer({debug:0});peer.on('open',()=>{onState('ready');connect()});peer.on('error',()=>{});
   peer.on('disconnected',()=>{try{if(!peer.destroyed)peer.reconnect()}catch(e){}});N.iv=setInterval(connect,3500)}
+ N.wake=()=>{if(closed)return;try{if(!peer||peer.destroyed){host?startHost():startGuest()}else if(peer.disconnected){peer.reconnect()}}catch(e){}if(!host)setTimeout(connect,800)};
  host?startHost():startGuest();return N}
 const q=v=>Math.round(v*10)/10;
 let fxOut=[];
@@ -503,7 +505,14 @@ function onMsg(d){
  else if(d.k==='resume'){resume(true)}
  else if(d.k==='chat'&&typeof d.t==='string'){chatAdd({n:opName||'あいて',t:d.t.slice(0,60)})}
 }
-function onState(s){if(s==='close'){toast('相手との接続が切れました');const was=opName;if(was)chatAdd({sys:1,t:`${was}さんとの接続が切れました`});opName='';if(coop&&running&&!over){if(net.host){over=true;running=false;coopOver(score)}else{over=true;running=false;coopOver(score)}}}lobbyUI()}
+function onState(s){if(s==='ice')toast('ネットの相性でつながりませんでした');if(s==='open'&&net)net.iceFail=false;setTimeout(lobbyHelp,0);if(s==='close'){toast('相手との接続が切れました');const was=opName;if(was)chatAdd({sys:1,t:`${was}さんとの接続が切れました`});opName='';if(coop&&running&&!over){if(net.host){over=true;running=false;coopOver(score)}else{over=true;running=false;coopOver(score)}}}lobbyUI()}
+function lobbyHelp(){const el=$('#lHelp');if(!el)return;if(!net||net.open()||Date.now()-net.t0<15000&&!net.iceFail){el.hidden=true;return}
+ const t=net.iceFail?'<b>ネットの相性で、つながりませんでした。</b><br>・2人とも<b>Wi-Fi</b>につないでから「もういちどつなぐ」を押してね':
+  net.host?'<b>友達がまだ来ていません。</b><br>・ころまるを開いたまま、この画面で待っててね<br>・友達がつながらないときは、2人とも<b>Wi-Fi</b>につなぐと つながりやすくなります':
+  '<b>まだつながりません。</b><br>・さそった人に、<b>ころまるを開いたまま</b>この画面で待っててもらってね<br>・2人とも<b>Wi-Fi</b>につなぐと つながりやすくなります';
+ if($('#lHelpT').innerHTML!==t)$('#lHelpT').innerHTML=t;el.hidden=false}
+setInterval(lobbyHelp,1000);
+$('#retryBtn').addEventListener('click',()=>{if(!net)return;const c=net.code,h=net.host;net.close();net=makeNet(c,h,onMsg,onState);lobbyUI();lobbyHelp();toast('つなぎなおしています…')});
 function lobbyUI(){if(!net)return;$('#lCode').textContent=net.code;$('#lovU').value=inviteURL();
  $('#lPlayers').innerHTML=`<div class="who"><span class="dot"></span>${esc(me.name||'あなた')}（あなた${net.host?'・部屋をつくった人':''}）</div>`+(net.open()?`<div class="who op"><span class="dot"></span>${esc(opName||'あいて')}</div>`:'');
  $('#lov').classList.toggle('guest',!net.host||net.open());$('#lTitle').textContent=net.host&&!net.open()?'🤝 友達をさそおう':'🤝 協力プレイ';
